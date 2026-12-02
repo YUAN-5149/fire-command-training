@@ -62,6 +62,7 @@ def facade_material(style):
     sep = N.new('ShaderNodeSeparateXYZ'); Lk.new(uv.outputs[0], sep.inputs[0])
     fh = N.new('ShaderNodeAttribute'); fh.attribute_type = 'GEOMETRY'; fh.attribute_name = 'floorh'
     shop = N.new('ShaderNodeAttribute'); shop.attribute_type = 'GEOMETRY'; shop.attribute_name = 'shop'
+    fca = N.new('ShaderNodeAttribute'); fca.attribute_type = 'GEOMETRY'; fca.attribute_name = 'facecode'
 
     def op(kind, a, b=None, clamp=False):
         n = N.new('ShaderNodeMath'); n.operation = kind; n.use_clamp = clamp
@@ -81,8 +82,29 @@ def facade_material(style):
     win = op('MULTIPLY', op('MULTIPLY', op('GREATER_THAN', bx, x0), op('LESS_THAN', bx, x1)),
              op('MULTIPLY', op('GREATER_THAN', fy, y0), op('LESS_THAN', fy, y1)))
     win = op('MULTIPLY', win, above)
+    # 第 2 階段外牆（逐街精修 P2，與 dist/xinyi-facades.js 相同代碼）：1 側牆少窗（約三成格位小窗）、2 側牆無窗、3 背面鐵窗陽台；
+    # 側牆與背面一樓不畫店面與店招。只套用住宅（style 0–2）。
+    fc = fca.outputs['Fac']
+    res = 1.0 if style <= 2 else 0.0
+    is_front = op('LESS_THAN', op('MULTIPLY', fc, res), .5)
+    is_few = op('MULTIPLY', op('MULTIPLY', op('GREATER_THAN', fc, .5), op('LESS_THAN', fc, 1.5)), res)
+    is_rear = op('MULTIPLY', op('GREATER_THAN', fc, 2.5), res)
+    cell_noise = N.new('ShaderNodeTexWhiteNoise'); cell_noise.noise_dimensions = '2D'
+    cc = N.new('ShaderNodeCombineXYZ')
+    Lk.new(op('FLOOR', op('DIVIDE', u, bay)), cc.inputs[0]); Lk.new(op('ADD', op('FLOOR', op('DIVIDE', v, floor_h)), 17.0), cc.inputs[1])
+    Lk.new(cc.outputs[0], cell_noise.inputs['Vector'])
+    small = op('MULTIPLY', op('MULTIPLY', op('GREATER_THAN', bx, .38), op('LESS_THAN', bx, .62)),
+               op('MULTIPLY', op('GREATER_THAN', fy, .52), op('LESS_THAN', fy, .80)))
+    small = op('MULTIPLY', op('MULTIPLY', small, op('LESS_THAN', cell_noise.outputs['Value'], .3)), op('MULTIPLY', above, is_few))
+    cage = op('MULTIPLY', op('MULTIPLY', op('GREATER_THAN', bx, .05), op('LESS_THAN', bx, .95)),
+              op('MULTIPLY', op('GREATER_THAN', fy, .10), op('LESS_THAN', fy, .92)))
+    cage = op('MULTIPLY', op('MULTIPLY', cage, above), is_rear)
+    cage_glass = op('MULTIPLY', cage, op('MULTIPLY', op('MULTIPLY', op('GREATER_THAN', bx, .18), op('LESS_THAN', bx, .82)),
+                                         op('MULTIPLY', op('GREATER_THAN', fy, .36), op('LESS_THAN', fy, .86))))
+    bars = op('MULTIPLY', cage, op('GREATER_THAN', op('FRACT', op('DIVIDE', u, .11)), .86))
+    win = op('ADD', op('MULTIPLY', win, is_front), op('ADD', small, cage_glass), clamp=True)
     ground_v = op('DIVIDE', v, floor_h)
-    is_shop = op('GREATER_THAN', shop.outputs['Fac'], .5)
+    is_shop = op('MULTIPLY', op('GREATER_THAN', shop.outputs['Fac'], .5), is_front)
     front = op('MULTIPLY', op('MULTIPLY', op('GREATER_THAN', ground_v, .06), op('LESS_THAN', ground_v, .72)), is_shop)
     band = op('MULTIPLY', op('MULTIPLY', op('GREATER_THAN', ground_v, .74), op('LESS_THAN', ground_v, .95)), is_shop)
     glass_mask = op('ADD', win, front, clamp=True)
@@ -110,7 +132,13 @@ def facade_material(style):
     Lk.new(glass_mask, mix.inputs[0]); Lk.new(dark.outputs[2], mix.inputs[6]); Lk.new(gramp.outputs[0], mix.inputs[7])
     mix2 = N.new('ShaderNodeMix'); mix2.data_type = 'RGBA'
     Lk.new(band, mix2.inputs[0]); Lk.new(mix.outputs[2], mix2.inputs[6]); Lk.new(sramp.outputs[0], mix2.inputs[7])
-    Lk.new(mix2.outputs[2], bsdf.inputs['Base Color'])
+    # 背面鐵窗陽台：陽台內凹陰影（玻璃以外的部分壓暗）＋直條鐵窗
+    recess = N.new('ShaderNodeMix'); recess.data_type = 'RGBA'; recess.blend_type = 'MULTIPLY'
+    Lk.new(op('MULTIPLY', cage, op('SUBTRACT', 1.0, cage_glass)), recess.inputs[0])
+    Lk.new(mix2.outputs[2], recess.inputs[6]); recess.inputs[7].default_value = (.35, .35, .35, 1)
+    barmix = N.new('ShaderNodeMix'); barmix.data_type = 'RGBA'
+    Lk.new(op('MULTIPLY', bars, .8), barmix.inputs[0]); Lk.new(recess.outputs[2], barmix.inputs[6]); barmix.inputs[7].default_value = (.32, .3, .27, 1)
+    Lk.new(barmix.outputs[2], bsdf.inputs['Base Color'])
     rough = N.new('ShaderNodeMapRange'); rough.inputs['To Min'].default_value = .85; rough.inputs['To Max'].default_value = .12
     Lk.new(glass_mask, rough.inputs['Value']); Lk.new(rough.outputs[0], bsdf.inputs['Roughness'])
     return m
@@ -238,7 +266,7 @@ def build_buildings(buildings, root, keep):
     total = 0
     for (kind, key), items in sorted(by_style.items(), key=lambda kv: (kv[0][0], str(kv[0][1]))):
         style = items[0]['style']
-        verts, faces, cols, uvs, fm, fh, shop = [], [], [], [], [], [], []
+        verts, faces, cols, uvs, fm, fh, shop, fcode = [], [], [], [], [], [], [], []
         roof_mat = X.mat(f"Roof style {style}", ROOF[style] + (1,), rough=.9)
         for b in items:
             c = srgb(b['colour'])
@@ -254,7 +282,7 @@ def build_buildings(buildings, root, keep):
                 faces.append((i, i + 1, i + 2, i + 3))
                 cols += [c] * 4
                 uvs += [(0, 0), (w, 0), (w, h), (0, h)]
-                fm.append(0); fh.append(b['floorH']); shop.append(float(b['shop']))
+                fm.append(0); fh.append(b['floorH']); shop.append(float(b['shop'])); fcode.append(float(wl[7]) if len(wl) > 7 else 0.0)
             r = b['roofs']
             for k in range(0, len(r), 9):
                 i = len(verts)
@@ -262,10 +290,10 @@ def build_buildings(buildings, root, keep):
                 faces.append((i, i + 1, i + 2))
                 cols += [c] * 3
                 uvs += [(0, 0)] * 3
-                fm.append(1); fh.append(3.0); shop.append(0.0)
+                fm.append(1); fh.append(3.0); shop.append(0.0); fcode.append(0.0)
         facade = override_material(items[0]['override']) if kind == 'o' else facade_material(style)
         ob = mesh_with_attrs(f"Buildings {key}" if kind == 'o' else f"Buildings style {style}", verts, faces, cols,
-                             [facade, roof_mat], fm, root, uvs=uvs, face_attrs={'floorh': fh, 'shop': shop})
+                             [facade, roof_mat], fm, root, uvs=uvs, face_attrs={'floorh': fh, 'shop': shop, 'facecode': fcode})
         ob["kind"] = "building"; ob["style"] = style
         if kind == 'o':
             ob["name_zh"] = key
@@ -291,7 +319,7 @@ def box_verts(x, y, z, ry, sx, sy, sz, sides=4):
 SPEC = {  # kind: (材質, 預設色, 邊數, 粗糙度, 金屬度, 透明度)
     'ac': ('AC unit', '#e4e2da', 4, .6, 0, 1), 'grille': ('Iron grille', '#a3a69e', 4, .8, .2, .85),
     'tank': ('Water tank', '#c8ccd0', 10, .3, .6, 1), 'shed': ('Rooftop shed', '#9aa2a4', 4, .7, .3, 1),
-    'sign': ('Shop sign', '#d7262b', 4, .5, 0, 1),
+    'sign': ('Shop sign', '#d7262b', 4, .5, 0, 1), 'plant': ('Balcony plant', '#557a3a', 4, .9, 0, 1),
     'pole': ('Lamp pole', '#6e7477', 8, .6, .3, 1), 'head': ('Lamp head', '#d9dedc', 4, .5, 0, 1),
     'sigPole': ('Signal pole', '#8c9597', 8, .5, .4, 1), 'sigArm': ('Signal arm', '#8c9597', 4, .5, .4, 1),
     'sigBox': ('Signal box', '#1d2022', 4, .6, 0, 1), 'sigLamp': ('Signal lamp', '#2a2d2f', 4, .4, 0, 1),
@@ -710,6 +738,8 @@ def main():
         ("lane236", (452.0, 744.0, 1.8), (400.0, 690.0, 14.0), 26),   # 236巷2弄西南望：中油裙樓、180號
         ("yongji30", (336.0, 818.0, 1.8), (336.0, 880.0, 8.0), 20),
         ("wuxing_facade", (-493.0, -400.0, 1.8), (-481.0, -391.0, 8.0), 20),   # 老公寓立面近看（污漬、管線、冷氣）
+        ("p2_rear_lane", (292.0, 837.0, 1.7), (262.0, 837.5, 9.0), 18),   # 第 2 階段：288874／358137 之間防火巷，兩側鐵窗後陽台、冷氣、盆栽
+        ("p2_block_aerial", (225.0, 790.0, 55.0), (275.0, 845.0, 4.0), 22),   # 第 2 階段：同一街廓鳥瞰（側牆少窗、背面陽台、臨街窗格）
     ]
     only = arg("--only")
     if only:

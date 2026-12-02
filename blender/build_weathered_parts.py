@@ -155,7 +155,10 @@ def preview(obs):
     sc.collection.objects.link(sun)
     sc.world = bpy.data.worlds.new('w')
     sc.world.color = (.6, .6, .6)
-    sc.render.engine = 'BLENDER_EEVEE_NEXT'
+    try:                                   # Blender 4.2–4.x：BLENDER_EEVEE_NEXT；5.x：BLENDER_EEVEE
+        sc.render.engine = 'BLENDER_EEVEE_NEXT'
+    except TypeError:
+        sc.render.engine = 'BLENDER_EEVEE'
     sc.render.resolution_x, sc.render.resolution_y = 1800, 420
     sc.render.filepath = PREVIEW
     bpy.ops.render.render(write_still=True)
