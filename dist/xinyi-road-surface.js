@@ -1,3 +1,4 @@
+import {conformRoadMesh} from './xinyi-road-drape.js?v=roads-20261202';
 // 信義街景第 1 階段：路面質感與機車停等區（示意）。
 // 1) 柏油車道與人行道鋪磚的程序貼圖，以世界座標當 UV，不改幾何、高程或步行面。
 // 2) 依 osm2streets 停止線（每車道一段）合併成路口進口，兩車道以上加繪機車停等區：
@@ -82,8 +83,8 @@ function rng(seed){let s=seed>>>0;return ()=>((s=(s*1664525+1013904223)>>>0)/429
 function asphaltCanvas(size=512){const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d'),r=rng(7);
  g.fillStyle='rgb(222,222,222)';g.fillRect(0,0,size,size);
  const img=g.getImageData(0,0,size,size),d=img.data;for(let i=0;i<d.length;i+=4){const v=200+r()*40+(r()<.03?25:0)-(r()<.02?40:0);d[i]=d[i+1]=d[i+2]=v;}g.putImageData(img,0,0);
- for(let k=0;k<5;k++){g.fillStyle=`rgba(40,40,44,${.06+r()*.06})`;const x=r()*size,y=r()*size,w=40+r()*120,h=30+r()*90;g.fillRect(x,y,w,h);if(x+w>size)g.fillRect(x-size,y,w,h);if(y+h>size)g.fillRect(x,y-size,w,h);}
- g.strokeStyle='rgba(30,30,32,.35)';g.lineWidth=1;for(let k=0;k<6;k++){let x=r()*size,y=r()*size;g.beginPath();g.moveTo(x,y);for(let s=0;s<8;s++){x+=(r()-.5)*40;y+=(r()-.5)*40;g.lineTo(x,y);}g.stroke();}
+ for(let k=0;k<5;k++){g.fillStyle=`rgba(40,40,44,${.015+r()*.015})`;const x=r()*size,y=r()*size,w=40+r()*120,h=30+r()*90;g.fillRect(x,y,w,h);if(x+w>size)g.fillRect(x-size,y,w,h);if(y+h>size)g.fillRect(x,y-size,w,h);}
+ g.strokeStyle='rgba(30,30,32,.08)';g.lineWidth=1;for(let k=0;k<6;k++){let x=r()*size,y=r()*size;g.beginPath();g.moveTo(x,y);for(let s=0;s<8;s++){x+=(r()-.5)*40;y+=(r()-.5)*40;g.lineTo(x,y);}g.stroke();}
  return c;}
 function pavingCanvas(size=512){const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d'),r=rng(11),n=4,t=size/n;
  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const v=212+r()*30;g.fillStyle=`rgb(${v},${v-3},${v-8})`;g.fillRect(i*t,j*t,t,t);
@@ -108,13 +109,13 @@ export function addRoadSurface({T,scene,laneMesh,data,ground,crossings=[]}){
  const mb=motoBoxes(data,{crossings});const lift=MOTO_BOX.lift,y=(x,z)=>ground.at(x,z)+lift;
  const pos=[];for(const r of mb.lines){const p=pts(r);for(const k of [0,1,2,0,2,3])pos.push(p[k][0],y(p[k][0],p[k][1]),p[k][1]);}
  if(pos.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();
-  const m=new T.Mesh(g,new T.MeshStandardMaterial({color:'#eeeeea',roughness:.6,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5}));m.name='moto box lines';m.receiveShadow=true;group.add(m);}
+  const m=new T.Mesh(g,new T.MeshStandardMaterial({color:'#eeeeea',roughness:.6,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5}));m.name='moto box lines';m.receiveShadow=true;conformRoadMesh(T,m,ground);group.add(m);}
  if(mb.texts.length){const tp=[],tu=[];for(const t of mb.texts){const f=[-Math.sin(t.heading),-Math.cos(t.heading)],rt=[Math.cos(t.heading),-Math.sin(t.heading)];
    const corner=(s,u)=>{const x=t.x+rt[0]*s*t.w/2+f[0]*u*t.h/2,z=t.z+rt[1]*s*t.w/2+f[1]*u*t.h/2;return [x,y(x,z)+.001,z];};
    const q=[corner(-1,-1),corner(1,-1),corner(1,1),corner(-1,1)],uv=[[0,0],[1,0],[1,1],[0,1]];for(const k of [0,1,2,0,2,3]){tp.push(...q[k]);tu.push(...uv[k]);}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(tp,3));g.setAttribute('uv',new T.Float32BufferAttribute(tu,2));g.computeVertexNormals();
   const t=new T.CanvasTexture(textCanvas());t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;
-  const m=new T.Mesh(g,new T.MeshStandardMaterial({map:t,transparent:true,alphaTest:.3,roughness:.6,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6,depthWrite:false}));m.name='moto box text';group.add(m);}
+  const m=new T.Mesh(g,new T.MeshStandardMaterial({map:t,transparent:true,alphaTest:.3,roughness:.6,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6,depthWrite:false}));m.name='moto box text';conformRoadMesh(T,m,ground);group.add(m);}
  scene.add(group);
  return {setTextures,group,counts:{boxes:mb.boxes.length,skipped:mb.skipped,shifted:mb.shifted,surfaces:targets.length},boxes:mb.boxes};
 }

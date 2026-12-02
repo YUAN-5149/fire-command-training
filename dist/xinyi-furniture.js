@@ -1,7 +1,7 @@
 // 信義街景漫遊：全區街道設施（assets/street-furniture-xinyi.json，scripts/build-street-furniture.py 產生）。
 // 市府路燈、OSM 路樹、號誌（桿＋懸臂＋燈箱）、消防栓（地上式紅色、地下式黃色標線）、公車候車亭、草地公園。
 // 每類一個 InstancedMesh。桿位、朝向依 OSM 與車道推定，非實測；消防栓實際以消防局水源資料為準。
-import {buildLaneGeometry} from './xinyi-lanes.js?v=1';
+import {buildLaneGeometry} from './xinyi-lanes.js?v=roads-20261202';
 import {treeInstances,addTreesToScene} from './xinyi-trees.js?v=5';
 import {mergeGeometries,mergeVertices} from './vendor/BufferGeometryUtils.js';
 
@@ -56,7 +56,7 @@ export function addFurnitureToScene({T,scene,data,ground}){
  // 草地與公園：貼地多邊形
  if(data.green?.length){
   const triangulate=pts=>T.ShapeUtils.triangulateShape(pts.map(p=>new T.Vector2(p.x,p.y)),[]);
-  const pos=buildLaneGeometry(data.green,{triangulate,groundAt:(x,z)=>ground.at(x,z),lift:.06});
+  const pos=buildLaneGeometry(data.green,{triangulate,groundAt:(x,z)=>ground.at(x,z),lift:.06,grid:ground});
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.computeVertexNormals();
   const m=new T.Mesh(g,std({color:'#5d7a4a',roughness:1,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));m.name='furniture green';m.receiveShadow=true;group.add(m);
  }
