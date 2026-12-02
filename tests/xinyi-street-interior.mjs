@@ -86,4 +86,6 @@ assert.deepEqual(buildingFloors(3,20),[1,2,3,4]);assert.deepEqual(buildingFloors
  assert(!canCall({state:'inside',condition:'unconscious',vitals:{obeys:false}}));assert(!canCall({state:'assigned',condition:'well',vitals:{obeys:true}}));
  assert.equal(hearing(0,0),1);assert(Math.abs(hearing(8,0)-.5)<1e-9);assert.equal(hearing(CALL.range,0),0);assert(hearing(5,1)<hearing(5,0)&&hearing(5,1)>0);assert.equal(hearing(3,4),0);assert(hearing(4,0,1)<hearing(4,0,0));
  assert.equal(directionWord(0,0,-5),'前方');assert.equal(directionWord(0,5,0),'右方');assert.equal(directionWord(0,-5,0),'左方');assert.equal(directionWord(0,0,5),'後方');assert.equal(directionWord(0,3,-3),'右前方');assert.equal(directionWord(Math.PI/2,-5,0),'前方');}
+// 隨身水帶：裝備清單有此項，每捲 20 m、2 捲、接續 3 秒，剩 10 m 內可接（示意值）。
+{const {EQUIPMENT,ROLL}=await import('../dist/xinyi-street-interior-rules.js');assert.ok(EQUIPMENT.rolls);assert.deepEqual(ROLL,{length:20,count:2,couple:3,canAt:10});}
 console.log('xinyi-street-interior: ok');
