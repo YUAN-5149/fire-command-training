@@ -34,8 +34,8 @@ import {generateCasualties,loadAmbulance,transportReference,mciComplete,priority
 import {createSquads,SQUAD,pickFloor} from './xinyi-street-squads.js?v=garage-20261023';
 import {createTanker,TANKER} from './xinyi-street-tanker.js?v=survey-20261025';
 import {createSurveyCar,SURVEY_CAR} from './xinyi-street-survey-car.js?v=survey-20261025';
-import {createInterior} from './xinyi-street-interior.js?v=hose-20261202';
-import {INTERIOR,EXPOSURE,EQUIPMENT,CARRY_LIMIT,hoseRemaining,layerHeight,buildingFloors} from './xinyi-street-interior-rules.js?v=roomform-20261117';
+import {createInterior} from './xinyi-street-interior.js?v=rolls-20261202';
+import {INTERIOR,EXPOSURE,EQUIPMENT,CARRY_LIMIT,hoseRemaining,layerHeight,buildingFloors} from './xinyi-street-interior-rules.js?v=rolls-20261202';
 import {createGisLayer,writeBack} from './xinyi-street-gis.js?v=s25';
 import {storeKey} from './deployment-store.js?v=s25';
 import {unproject} from './xinyi-street-world.js?v=garage-20261023';
@@ -641,7 +641,7 @@ for(const b of document.querySelectorAll('#indoorPanel [data-k]')){if(b.dataset.
 function renderIndoorLine(){const m=mission;$('indoorLine').hidden=!m?.indoor;if(!m?.indoor)return;const left=indoor.victims().filter(v=>v.state!=='rescued').length;
  $('indoorLine').textContent=`室內（1–${m.indoor.floors.at(-1)} 樓・${m.indoor.layout==='roomform'?'高樓住宅標準層・起火'+m.indoor.fireRoom:'示意平面'}）：`+(m.indoor.closed&&indoor.fireWindow()?.state==='closed'?'起火房間窗戶未破（通風受限）・':'')+`受困者已救出 ${m.indoor.rescued.length}／${m.indoor.victims}`+(left?'（尚有人在室內）':'')+`・裝備：${Object.keys(state.items).map(k=>EQUIPMENT[k].label.split('（')[0]).join('、')||'無'}（U）`;}
 function renderIndoorHud(){const s=indoor.status(),warn=v=>v?' class="warn"':'';
- $('indoorStatus').innerHTML=`<span><b>${s.floor} 樓</b>${s.floor===mission.site.floor?'（起火層）':''}・${s.space}</span><span${warn(s.layer<1.2)}>煙層 <b>${s.layer.toFixed(1)}</b> m</span><span${warn(s.T>=300)}>上層 <b>${Math.round(s.T)}</b> °C</span><span>含氧 <b>${(s.o2*100).toFixed(0)}</b>%</span><span${warn(s.exposure>=EXPOSURE.warn)}>熱暴露 <b>${Math.round(s.exposure)}</b></span>`+(s.hoseLeft!==null?`<span${warn(s.hoseLeft<3)}>${s.standpipe?s.standpipe+' 樓送水口':''}水線剩 <b>${Math.max(0,Math.round(s.hoseLeft))}</b> m</span>`:'<span>未帶水線</span>')+`<span>${s.crouch?'蹲低':'站立'}</span>`+(s.ppv.on?`<span${warn(!s.ppv.effective)}>排煙機${s.ppv.effective?'送風中':'：'+s.ppv.reason}</span>`:'')+(s.pending?'<span class="warn">回燃徵兆</span>':'')+(s.flashed?'<span class="warn">閃燃</span>':s.rollover?'<span class="warn">滾燃徵兆</span>':'');
+ $('indoorStatus').innerHTML=`<span><b>${s.floor} 樓</b>${s.floor===mission.site.floor?'（起火層）':''}・${s.space}</span><span${warn(s.layer<1.2)}>煙層 <b>${s.layer.toFixed(1)}</b> m</span><span${warn(s.T>=300)}>上層 <b>${Math.round(s.T)}</b> °C</span><span>含氧 <b>${(s.o2*100).toFixed(0)}</b>%</span><span${warn(s.exposure>=EXPOSURE.warn)}>熱暴露 <b>${Math.round(s.exposure)}</b></span>`+(s.hoseLeft!==null?`<span${warn(s.hoseLeft<3)}>${s.standpipe?s.standpipe+' 樓送水口':''}水線剩 <b>${Math.max(0,Math.round(s.hoseLeft))}</b> m</span>`:'<span>未帶水線</span>')+(s.rolls!==null?`<span>隨身水帶 <b>${s.rolls}</b> 捲</span>`:'')+`<span>${s.crouch?'蹲低':'站立'}</span>`+(s.ppv.on?`<span${warn(!s.ppv.effective)}>排煙機${s.ppv.effective?'送風中':'：'+s.ppv.reason}</span>`:'')+(s.pending?'<span class="warn">回燃徵兆</span>':'')+(s.flashed?'<span class="warn">閃燃</span>':s.rollover?'<span class="warn">滾燃徵兆</span>':'');
  $('callLine').textContent=s.call??'';$('callLine').hidden=!s.call;
  if(s.thermal){const r=indoor.reticle(camera);$('thermalRead').textContent=r===null?'—':`${r} °C`;}
  const sup=indoor.supportTeams.filter(t=>t.state!=='idle').length;const crew=indoor.crew.map(c=>c.out?'已撤出':c.cover&&c.state==='follow'?'掩護射水':({cover:'掩護射水',follow:'跟隨',move:'移動',search:'搜索',force:'破門',lift:'抬起',carry:'搬運',idle:'待命',spray:'射水'}[c.state]??c.state));$('crewLine').textContent='隊員：'+crew.join('、')+`・支援小組 ${indoor.supportTeams.length} 組（出勤 ${sup}）`;}

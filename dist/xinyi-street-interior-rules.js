@@ -13,7 +13,10 @@ export const EQUIPMENT={
  light:{label:'照明燈',note:'放置後照亮周圍'},
  hose20:{label:'延長水帶 20 m',note:'自消防車拉入的水線加長 20 m'},
  pack:{label:'水帶背包（連結送水管用）',note:'在各樓樓梯間的送水口出水口接 40 m 水線（示意）'},
+ rolls:{label:'隨身水帶 2 捲（每捲 20 m）',note:'水線快拉到底時按住 F 3 秒，就地接上一捲加長 20 m（示意）'},
 };
+// 隨身水帶：每捲長度、攜帶捲數、接續時間（秒），皆為示意。剩餘水線少於 canAt 公尺才可接續。
+export const ROLL={length:20,count:2,couple:3,canAt:10};
 export const CARRY_LIMIT=4;
 
 // 以 seed 產生的亂數（mulberry32），同一任務重現同一平面。

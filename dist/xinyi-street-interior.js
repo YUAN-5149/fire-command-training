@@ -3,12 +3,12 @@
 // 排煙機與照明燈、閃燃／回燃徵兆。室內格局不是該建物實際平面；溫度、煙、含氧量與時間皆為遊戲化示意（規則見 xinyi-street-interior-rules.js）。
 import * as T from 'three';
 import {createPatient} from './xinyi-street-aerial.js?v=s25';
-import {INTERIOR,ENV,EXPOSURE,FORCE,STAIR,seeded,makeFloorPlan,spaceOf,spaceById,wallSegments,resolveCircle,makeEnv,stepEnv,backdraftRisk,applyBackdraft,openingOutcome,
- layerHeight,feltTemp,visibility,stepExposure,pathDoors,searchTime,thermalColor,ppvState,makeUnitFloorPlan,fireDoor,doorAxis,doorW,doorPoint,windowPoint,windowInward,stairY,stairTransition,stairSegments,stackExchange,stairRoute,samplePath,pathLength,CALL,canCall,hearing,directionWord} from './xinyi-street-interior-rules.js?v=roomform-20261117';
+import {INTERIOR,ENV,EXPOSURE,FORCE,ROLL,STAIR,seeded,makeFloorPlan,spaceOf,spaceById,wallSegments,resolveCircle,makeEnv,stepEnv,backdraftRisk,applyBackdraft,openingOutcome,
+ layerHeight,feltTemp,visibility,stepExposure,pathDoors,searchTime,thermalColor,ppvState,makeUnitFloorPlan,fireDoor,doorAxis,doorW,doorPoint,windowPoint,windowInward,stairY,stairTransition,stairSegments,stackExchange,stairRoute,samplePath,pathLength,CALL,canCall,hearing,directionWord} from './xinyi-street-interior-rules.js?v=rolls-20261202';
 
 const H=INTERIOR.ceiling,FH=INTERIOR.floorHeight,PACK=40;
 // 水線拉到底時的提示：往回走收線、改接送水口、或放下水線（不能射水）。
-const HOSE_OUT=(standpipe,items)=>(standpipe?'送水口水線已拉到底（40 m，示意）':'自消防車拉入的水線已拉到底')+'：往回走可收線；'+(!standpipe?(items?.pack?'到各樓樓梯間送水口（紅色箱）按住 F 改接送水口水線；':'下次可在消防車旁按 U 攜帶「水帶背包」改接各樓送水口；'):'')+'或按 G 放下水線繼續前進（放下後不能射水）';
+const HOSE_OUT=(standpipe,items,rolls=0)=>(standpipe?'送水口水線已拉到底（40 m，示意）':'自消防車拉入的水線已拉到底')+'：'+(rolls>0?`按住 F 3 秒接上隨身水帶（+${ROLL.length} m，剩 ${rolls} 捲）；`:'')+'往回走可收線；'+(!standpipe?(items?.pack?'到各樓樓梯間送水口（紅色箱）按住 F 改接送水口水線；':'下次可在消防車旁按 U 攜帶「水帶背包」改接各樓送水口；'):'')+'或按 G 放下水線繼續前進（放下後不能射水）';
 function tex(size,draw){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;return t;}
 function sprite(inner,outer){return tex(64,(g,s)=>{const r=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);r.addColorStop(0,inner);r.addColorStop(1,outer);g.fillStyle=r;g.fillRect(0,0,s,s);});}
 function label(text,color){const c=document.createElement('canvas'),g=c.getContext('2d');g.font='bold 28px sans-serif';const w=Math.ceil(g.measureText(text).width)+20;c.width=w;c.height=40;g.fillStyle='rgba(10,16,22,.8)';g.fillRect(0,0,w,40);g.fillStyle=color;g.font='bold 28px sans-serif';g.textBaseline='middle';g.fillText(text,10,21);
@@ -130,7 +130,7 @@ export function createInterior({createPerson}){
 
  // ---------- 進入與撤出 ----------
  function enter({hose=false,budget=0,items={}}={}){const first=[...levels.keys()][0];useLevel(first);me.lv=first;me.seg='floor';me.x=plan.entry.x;api.yaw=plan.entry.heading;me.z=plan.entry.z;me.y=base(first);me.crouch=false;me.exposure=0;
-  me.trail=[{x:plan.exit.x,z:plan.exit.z,y:me.y}];me.crumbs=[{x:me.x,z:me.z,y:me.y,lv:me.lv,seg:'floor'}];me.hoseIn=hose;me.hoseBudget=budget;me.standpipe=null;me.items=items;me.forcing=null;me.visited.add(first);
+  me.trail=[{x:plan.exit.x,z:plan.exit.z,y:me.y}];me.crumbs=[{x:me.x,z:me.z,y:me.y,lv:me.lv,seg:'floor'}];me.hoseIn=hose;me.hoseBudget=budget;me.standpipe=null;me.items=items;me.forcing=null;me.rolls=items.rolls?ROLL.count:0;me.coupling=null;me.visited.add(first);
   for(const c of crew){c.out=false;c.lv=first;c.seg='floor';c.x=plan.entry.x-.6;c.z=plan.entry.z+(c.i?.45:-.45);c.y=me.y;c.state='follow';c.task=null;c.path=[];c.crumb=false;c.g.visible=true;}
   api.active=true;note('enter','進入建物（1 樓）');}
  function exit(){api.active=false;for(const c of crew){if(c.task?.victim)c.task.victim.state='inside';c.state='follow';c.task=null;c.cover=false;c.g.visible=false;c.out=true;}coverWater.visible=false;
@@ -151,7 +151,7 @@ export function createInterior({createPerson}){
   me.seg=t.seg;me.x=p.x;me.z=p.z;me.y=base(me.lv)+stairY(me.seg,me.z);me.walk=(me.walk??0)+dt*sp*2.2;
   if(me.hoseIn){// 水線沿走過的路線鋪設；走回頭時收回；長度不足時不能再前進。
    for(let i=0;i<me.trail.length-1;i++)if(d3(me.trail[i],me)<.7){me.trail.length=i+1;break;}
-   if(hoseLeft()<0){Object.assign(me,old);useLevel(me.lv);const msg=HOSE_OUT(me.standpipe,me.items);api.hint?.(msg);if(!me.hoseOut){me.hoseOut=true;api.onHoseOut?.(msg);}return;}
+   if(hoseLeft()<0){Object.assign(me,old);useLevel(me.lv);const msg=HOSE_OUT(me.standpipe,me.items,me.rolls);api.hint?.(msg);if(!me.hoseOut){me.hoseOut=true;api.onHoseOut?.(msg);}return;}
    if(hoseLeft()>1.5)me.hoseOut=false;
    if(d3(me,me.trail.at(-1))>.8)me.trail.push({x:me.x,z:me.z,y:me.y});}
   const lc=me.crumbs.at(-1);if(!lc||d3(me,lc)>.25){me.crumbs.push({x:me.x,z:me.z,y:me.y,lv:me.lv,seg:me.seg});if(me.crumbs.length>80)me.crumbs.shift();}}
@@ -178,7 +178,13 @@ export function createInterior({createPerson}){
   if(d.state==='closed'){openDoor(d,'ajar');if(!me.pending)api.hint?.('門已微開：觀察煙況，可對門縫以水霧冷卻；再按 X 全開、E 關門');}else if(d.state==='ajar'){openDoor(d,'open');api.hint?.('門已全開');}}
  // 放下水線：不帶水繼續前進（搜索、救人）；可回到放下處以外的送水口重新接水（示意）。
  function dropHose(){if(!api.active)return false;if(!me.hoseIn){api.hint?.('目前沒有帶水線');return false;}const was=me.standpipe?`${me.standpipe} 樓送水口水線`:'自消防車拉入的水線';me.hoseIn=false;me.standpipe=null;me.trail=[];me.hoseOut=false;note('hoseDrop',`於 ${L.no} 樓放下${was}`,{floor:L.no});api.hint?.(`已放下${was}：可繼續前進，但不能射水`);return true;}
- function useItem(hold){if(!api.active||!onFloor())return;
+ // 隨身水帶接續：帶著水線且剩餘少於 ROLL.canAt 公尺時，按住 F 在原地接上一捲（樓梯上也可以）；
+ // 在平地時，上鎖門與送水口優先。
+ const canCouple=()=>me.hoseIn&&me.rolls>0&&hoseLeft()<ROLL.canAt;
+ function useItem(hold){if(!api.active)return;
+  if(hold&&canCouple()){const nearDoor=onFloor()&&plan.doors.some(d=>!d.opening&&d.locked&&!d.forced&&doorDist(d)<1.4),nearSp=onFloor()&&Math.hypot(me.x-plan.standpipe.x,me.z-plan.standpipe.z)<1.4&&me.items.pack;
+   if(!nearDoor&&!nearSp){me.coupling??={t:0,x:me.x,z:me.z,lv:me.lv};return;}}
+  if(!onFloor())return;
   const d=nearest(plan.doors.filter(d=>!d.opening),doorDist,1.4),spd=Math.hypot(me.x-plan.standpipe.x,me.z-plan.standpipe.z);
   if(d&&d.locked&&!d.forced&&doorDist(d)<spd){if(!me.items.halligan){api.hint?.('沒有攜帶破壞器材');return;}if(hold)me.forcing??={door:d,t:0,lv:L.no};return;}
   if(!hold)return;
@@ -334,6 +340,9 @@ export function createInterior({createPerson}){
  function update(dt,{input=[0,0],yaw=0,pitch=0,run=false,forceHeld=false}={}){
   if(!L)return;api.yaw=yaw;
   if(api.active){move(dt,input,yaw,run);
+   if(me.coupling){const c=me.coupling;if(!forceHeld||c.lv!==me.lv||Math.hypot(me.x-c.x,me.z-c.z)>.5||!me.hoseIn){me.coupling=null;api.hint?.('接續水帶中斷');}
+    else{c.t+=dt;api.hint?.(`接續隨身水帶中… ${Math.min(100,Math.round(c.t/ROLL.couple*100))}%`);if(c.t>=ROLL.couple){me.hoseBudget+=ROLL.length;me.rolls--;me.hoseOut=false;me.coupling=null;
+     note('hoseCouple',`於 ${me.lv} 樓接上隨身水帶 ${ROLL.length} m（剩 ${me.rolls} 捲）`,{floor:me.lv});api.hint?.(`已接上隨身水帶，水線加長 ${ROLL.length} m（剩 ${me.rolls} 捲）`);}}}
    if(me.forcing){if(!forceHeld||me.forcing.lv!==me.lv||doorDist(me.forcing.door)>1.6){me.forcing=null;api.hint?.('破門中斷');}else{me.forcing.t+=dt;api.hint?.(`破門中… ${Math.min(100,Math.round(me.forcing.t/FORCE.player*100))}%`);if(me.forcing.t>=FORCE.player){const d=me.forcing.door;d.forced=true;d.state='closed';syncDoors();note('forced',`破壞進入：${L.no} 樓`+(d.id==='D0'?'樓梯間門':spaceById(plan,d.a).name+'門'),{floor:L.no,door:d.id,by:'player'});api.hint?.('門已破開（門鎖損壞），按 E 開門；可先按 X 微開觀察');me.forcing=null;}}}
    const sp=spaceOf(plan,me.x,me.z),e=env.spaces[sp?.id??'corridor'],felt0=feltTemp(e,me.y-base(me.lv)+eye()),felt=me.covered?ENV.ambient+(felt0-ENV.ambient)*.6:felt0;me.exposure=stepExposure(me.exposure,felt,dt);me.maxExposure=Math.max(me.maxExposure,me.exposure);
    if(onFloor()&&sp?.id===plan.fire.space&&env.flashed)me.exposure=Math.min(EXPOSURE.retreat,me.exposure+25*dt);
@@ -374,7 +383,7 @@ export function createInterior({createPerson}){
   for(const c of crew)if(!c.out&&c.lv===L.no){ctx.fillStyle='#1f6feb';ctx.beginPath();ctx.arc(X(c.x),Z(c.z),3.5,0,7);ctx.fill();}
   ctx.save();ctx.translate(X(me.x),Z(me.z));ctx.rotate(-api.yaw);ctx.fillStyle='#ffd33d';ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(5,5);ctx.lineTo(-5,5);ctx.closePath();ctx.fill();ctx.restore();
   ctx.fillStyle='#c9d1d9';ctx.font=`${Math.round(size/16)}px sans-serif`;ctx.fillText(`${L.no} 樓${L.no===fireFloor?'（起火層）':''}・示意平面・下方為街側`,pad,size-4);}
- function status(){const sp=spaceOf(plan,me.x,me.z),e=env.spaces[sp?.id??'corridor'],rel=me.y-base(me.lv);return {floor:me.lv,onStair:!onFloor(),space:onFloor()?sp?.name??'—':'樓梯（'+(me.seg==='landing'?'平台':'梯段')+'）',layer:layerHeight(e),T:e.T,smoke:e.smoke,o2:e.o2,felt:feltTemp(e,rel+eye()),exposure:me.exposure,crouch:me.crouch,thermal:me.thermal,hoseLeft:me.hoseIn?hoseLeft():null,standpipe:me.standpipe,ppv:lastPpv,pending:!!me.pending,flashed:env.flashed,rollover:env.rollover,call:me.lastCall&&performance.now()/1000-me.lastCall.at<4?me.lastCall.text:null};}
+ function status(){const sp=spaceOf(plan,me.x,me.z),e=env.spaces[sp?.id??'corridor'],rel=me.y-base(me.lv);return {rolls:me.items?.rolls?me.rolls:null,floor:me.lv,onStair:!onFloor(),space:onFloor()?sp?.name??'—':'樓梯（'+(me.seg==='landing'?'平台':'梯段')+'）',layer:layerHeight(e),T:e.T,smoke:e.smoke,o2:e.o2,felt:feltTemp(e,rel+eye()),exposure:me.exposure,crouch:me.crouch,thermal:me.thermal,hoseLeft:me.hoseIn?hoseLeft():null,standpipe:me.standpipe,ppv:lastPpv,pending:!!me.pending,flashed:env.flashed,rollover:env.rollover,call:me.lastCall&&performance.now()/1000-me.lastCall.at<4?me.lastCall.text:null};}
  function breakWindow(id){const lv=levels.get(fireFloor),w=lv?.plan.windows.find(w=>w.id===id);if(!w||w.state==='broken')return 'none';const out=openingOutcome(lv.env.spaces[w.space],'broken');w.state='broken';syncDoors(lv);if(out==='backdraft')backdraft(fireFloor,w.space,new T.Vector3(w.x,1.5,w.z));note('windowBroken','起火房間窗戶破裂',{floor:fireFloor,window:w.id});return out;}
  // ---------- 分隊室內小組（AI，示意）：自 1 樓沿樓梯上樓，進攻（接送水口→起火房間門口→先冷卻後直攻）或搜索（逐間、破門、找到受困者抬到樓梯間交接） ----------
  const aiTeams=[];
