@@ -52,6 +52,8 @@ export function classifyWalls(buildings,{project,facesStreet=()=>true,probe=.9,p
  }
  return (b,k)=>out.get(b.id)?.[k]??'front';
 }
+// 斑駁等級：精修資料或預設；weather（?weather=0–3 預覽）只套用在老公寓（style 0）。
+export function previewWeather(s,weather=null){return Number.isInteger(weather)&&s.style===STYLE.OLD?weather:s.weather??weatherGrade(null,s.style);}
 // 牆面型式代碼（著色器用）：0 一般窗格、1 側牆少窗、2 側牆無窗、3 後陽台鐵窗。依 faceSpec（精修資料或預設）。
 export function faceCode(kind,spec){if(kind==='side')return spec.side.windows==='none'?2:spec.side.windows==='few'?1:0;if(kind==='rear')return spec.rear.kind==='cage-balcony'?3:0;return 0;}
 
@@ -71,7 +73,7 @@ export function styleOf(styles,b,overrides){
 export function buildFacadeBatch(buildings,styles,overrides,opts={}){
  const position=[],color=[],fuv=[],fac=[],fac2=[],fac3=[],fac4=[],fac5=[],index=[];
  for(const b of buildings){
-  const s=styleOf(styles,b,overrides),seed=hash(b.id),top=Math.max(...b.walls.map(w=>w.h)),spec=s.faces??faceSpec(null,s.style),wg=s.weather??weatherGrade(null,s.style);
+  const s=styleOf(styles,b,overrides),seed=hash(b.id),top=Math.max(...b.walls.map(w=>w.h)),spec=s.faces??faceSpec(null,s.style),wg=previewWeather(s,opts.weather);
   const g=s.glass?rgb(s.glass).slice(0,3).map(c=>c/255):[0,0,0],p3=[s.bay||0,s.win?.[0]||0,s.win?.[1]||0,s.podium?.h||0],p4=[...g,PODIUM[s.podium?.kind]||0];
   const floorH=s.style===STYLE.CANOPY||s.style===STYLE.TEMPLE?top+1:Math.max(2.8,Math.min(5,top/Math.max(1,s.levels))),code=s.style+(s.shop?10:0),wall=rgb(s.colour),roof=rgb(ROOF[s.style]);
   for(let i=0;i<b.roofs.length;i+=3){const st=position.length/3;
@@ -89,11 +91,11 @@ export function buildFacadeBatch(buildings,styles,overrides,opts={}){
 // 立面小物件（本地公尺，x 東、z 南、y 高）：每類回傳 [{x,y,z,ry,sx,sy,sz,c}]。
 //   facesStreet(x,z) 判斷牆外是否為道路（招牌只掛臨街面）；project 為經緯度轉本地。
 // skipWall(b,k)：精細立面的牆不放方塊冷氣／鐵窗／招牌；shed(b,style)：屋頂鐵皮加蓋高度（有加蓋時不放舊的方塊鐵皮屋，水塔墊高）
-export function facadeProps(buildings,styles,{project,facesStreet=()=>true,max=30000,overrides=null,skipWall=null,shed:shedOf=null,faceOf=null}){
+export function facadeProps(buildings,styles,{project,facesStreet=()=>true,max=30000,overrides=null,skipWall=null,shed:shedOf=null,faceOf=null,weather=null}){
  const ac=[],tank=[],shed=[],sign=[],grille=[],plant=[];
  const SIGN=['#d7262b','#f2c230','#f5f5f0','#2563b8','#1f8a4c','#e86a1c','#c2185b'];
  for(const b of buildings){
-  const s=styleOf(styles,b,overrides),seed=hash(b.id),residential=s.style<=STYLE.TOWER,nid=typeof b.id==='number'?b.id:Math.floor(seed*1e6),spec=s.faces??faceSpec(null,s.style),wg=s.weather??weatherGrade(null,s.style);
+  const s=styleOf(styles,b,overrides),seed=hash(b.id),residential=s.style<=STYLE.TOWER,nid=typeof b.id==='number'?b.id:Math.floor(seed*1e6),spec=s.faces??faceSpec(null,s.style),wg=previewWeather(s,weather);
   const top=Math.max(...b.walls.map(w=>w.h)),floorH=Math.max(2.8,Math.min(5,top/Math.max(1,s.levels)));
   for(const [k,{a,b:e,w,h,n}] of b.walls.entries()){
    if(w<3||h<5||skipWall?.(b,k))continue;
@@ -195,6 +197,16 @@ float glassM=0.,litM=0.,signM=0.;vec3 signC=vec3(0.);
    float rain=smoothstep(.55,1.,col)*step(0.,fromTop)*(1.-smoothstep(0.,len*fh,fromTop))*.12;
    float damp=(1.-smoothstep(.2,.9,v))*.1*(.6+.4*fh1(vec2(floor(u/1.3),seed)));
    base*=1.-(rain+damp)*vFac5.y*.6;}
+  // 斑駁等級 3（照片確認嚴重老化，或 ?weather=3 預覽）：補漆色塊／磁磚色差、磁磚脫落露出水泥、牆腳與落水管旁壁癌白華。
+  if(vFac5.y>2.5&&uFaces>.5&&st<2.5){
+   vec2 pc=floor(vec2(u/2.4,v/1.6));float pr=fh1(pc+seed*5.3);
+   float patchM=step(.8,pr)*box(fract(u/2.4),.08+.3*fh1(pc+1.7),.92-.3*fh1(pc+2.9))*box(fract(v/1.6),.1+.3*fh1(pc+3.1),.9-.3*fh1(pc+4.3))*(1.-parapet);
+   base=mix(base,base*(pr>.9?1.13:.86)+vec3(.02,.015,0.)*(pr>.9?1.:-1.),patchM);
+   vec2 tc=floor(vec2(u/.3,v/.22));float miss=step(.985,fh1(tc+seed*2.1))*step(1.,v)*(1.-parapet);base=mix(base,vec3(.52,.52,.5)*(.9+.2*fh1(tc)),miss*.9);
+   float edge=1.1+.5*sin(u*2.3+seed*9.)+.3*fh1(vec2(floor(u/.15),seed));
+   float bloom=(1.-smoothstep(edge-.25,edge,v))*(.5+.5*fh1(vec2(floor(u/.06),floor(v/.06))+seed));
+   float pipeB=box(u,W-1.05,W-.4)*(1.-smoothstep(1.6,2.6,v));
+   base=mix(base,vec3(.9,.9,.86),clamp(max(bloom*.45,pipeB*bloom*.6),0.,.6));}
   // 逐街精修：1 古典石材（拱廊、窄高窗、簷口） 2 玻璃帷幕（豎框、層間帶） 3 穿孔金屬板 4 預鑄混凝土方格；參數見 building-overrides-xinyi.json
   float variant=vFac.w;
   if(variant>.5&&W>1.5){
@@ -255,7 +267,7 @@ export function createFacadeMaterial(T){
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance=totalEmissiveRadiance*glassM*litM*(.28+.3*fh1(vec2(floor(vF.x/1.7),floor(vF.y/3.))+vFac.z))+length(totalEmissiveRadiance)*.32*signM*signC;');
  };
  m.userData.uFaces={value:1};const ob=m.onBeforeCompile;m.onBeforeCompile=sh=>{sh.uniforms.uFaces=m.userData.uFaces;ob(sh);};
- m.customProgramCacheKey=()=>'xinyi-facade-5';
+ m.customProgramCacheKey=()=>'xinyi-facade-6';
  return m;
 }
 export function facadeGeometry(T,batch,toLocal,ground,linearColors){
