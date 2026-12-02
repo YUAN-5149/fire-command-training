@@ -7,6 +7,8 @@ import {INTERIOR,ENV,EXPOSURE,FORCE,STAIR,seeded,makeFloorPlan,spaceOf,spaceById
  layerHeight,feltTemp,visibility,stepExposure,pathDoors,searchTime,thermalColor,ppvState,makeUnitFloorPlan,fireDoor,doorAxis,doorW,doorPoint,windowPoint,windowInward,stairY,stairTransition,stairSegments,stackExchange,stairRoute,samplePath,pathLength,CALL,canCall,hearing,directionWord} from './xinyi-street-interior-rules.js?v=roomform-20261117';
 
 const H=INTERIOR.ceiling,FH=INTERIOR.floorHeight,PACK=40;
+// 水線拉到底時的提示：往回走收線、改接送水口、或放下水線（不能射水）。
+const HOSE_OUT=(standpipe,items)=>(standpipe?'送水口水線已拉到底（40 m，示意）':'自消防車拉入的水線已拉到底')+'：往回走可收線；'+(!standpipe?(items?.pack?'到各樓樓梯間送水口（紅色箱）按住 F 改接送水口水線；':'下次可在消防車旁按 U 攜帶「水帶背包」改接各樓送水口；'):'')+'或按 G 放下水線繼續前進（放下後不能射水）';
 function tex(size,draw){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;return t;}
 function sprite(inner,outer){return tex(64,(g,s)=>{const r=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);r.addColorStop(0,inner);r.addColorStop(1,outer);g.fillStyle=r;g.fillRect(0,0,s,s);});}
 function label(text,color){const c=document.createElement('canvas'),g=c.getContext('2d');g.font='bold 28px sans-serif';const w=Math.ceil(g.measureText(text).width)+20;c.width=w;c.height=40;g.fillStyle='rgba(10,16,22,.8)';g.fillRect(0,0,w,40);g.fillStyle=color;g.font='bold 28px sans-serif';g.textBaseline='middle';g.fillText(text,10,21);
@@ -149,7 +151,8 @@ export function createInterior({createPerson}){
   me.seg=t.seg;me.x=p.x;me.z=p.z;me.y=base(me.lv)+stairY(me.seg,me.z);me.walk=(me.walk??0)+dt*sp*2.2;
   if(me.hoseIn){// 水線沿走過的路線鋪設；走回頭時收回；長度不足時不能再前進。
    for(let i=0;i<me.trail.length-1;i++)if(d3(me.trail[i],me)<.7){me.trail.length=i+1;break;}
-   if(hoseLeft()<0){Object.assign(me,old);useLevel(me.lv);api.hint?.(me.standpipe?'水線長度不足（送水口水帶 40 m，示意）':'水線長度不足：可攜帶延長水帶，或攜帶水帶背包在較近樓層的送水口接水線');return;}
+   if(hoseLeft()<0){Object.assign(me,old);useLevel(me.lv);const msg=HOSE_OUT(me.standpipe,me.items);api.hint?.(msg);if(!me.hoseOut){me.hoseOut=true;api.onHoseOut?.(msg);}return;}
+   if(hoseLeft()>1.5)me.hoseOut=false;
    if(d3(me,me.trail.at(-1))>.8)me.trail.push({x:me.x,z:me.z,y:me.y});}
   const lc=me.crumbs.at(-1);if(!lc||d3(me,lc)>.25){me.crumbs.push({x:me.x,z:me.z,y:me.y,lv:me.lv,seg:me.seg});if(me.crumbs.length>80)me.crumbs.shift();}}
 
@@ -173,12 +176,15 @@ export function createInterior({createPerson}){
   api.hint?.(L.no===[...levels.keys()][0]?'附近沒有可操作的門窗（1 樓樓梯間西側為出入口）':'附近沒有可操作的門窗');}
  function ajar(){if(!api.active||!onFloor())return;const d=nearest(plan.doors.filter(d=>!d.opening),doorDist,1.4);if(!d){api.hint?.('走到門前按 X 微開門（觀察門後狀況）');return;}if(d.locked&&!d.forced){api.hint?.('門上鎖，無法微開');return;}
   if(d.state==='closed'){openDoor(d,'ajar');if(!me.pending)api.hint?.('門已微開：觀察煙況，可對門縫以水霧冷卻；再按 X 全開、E 關門');}else if(d.state==='ajar'){openDoor(d,'open');api.hint?.('門已全開');}}
+ // 放下水線：不帶水繼續前進（搜索、救人）；可回到放下處以外的送水口重新接水（示意）。
+ function dropHose(){if(!api.active)return false;if(!me.hoseIn){api.hint?.('目前沒有帶水線');return false;}const was=me.standpipe?`${me.standpipe} 樓送水口水線`:'自消防車拉入的水線';me.hoseIn=false;me.standpipe=null;me.trail=[];me.hoseOut=false;note('hoseDrop',`於 ${L.no} 樓放下${was}`,{floor:L.no});api.hint?.(`已放下${was}：可繼續前進，但不能射水`);return true;}
  function useItem(hold){if(!api.active||!onFloor())return;
   const d=nearest(plan.doors.filter(d=>!d.opening),doorDist,1.4),spd=Math.hypot(me.x-plan.standpipe.x,me.z-plan.standpipe.z);
   if(d&&d.locked&&!d.forced&&doorDist(d)<spd){if(!me.items.halligan){api.hint?.('沒有攜帶破壞器材');return;}if(hold)me.forcing??={door:d,t:0,lv:L.no};return;}
   if(!hold)return;
   // 連結送水管：在樓梯間送水口接水帶背包的水線（示意 40 m；由消防車加壓送水，用水量計入水箱）。
-  const sp=plan.standpipe;if(Math.hypot(me.x-sp.x,me.z-sp.z)<1.4){if(me.hoseIn&&!me.standpipe){api.hint?.('已帶著自消防車拉入的水線');return;}if(me.standpipe===L.no){me.hoseIn=false;me.standpipe=null;me.trail=[];api.hint?.('已拆除送水口水線');return;}
+  const sp=plan.standpipe;if(Math.hypot(me.x-sp.x,me.z-sp.z)<1.4){if(me.hoseIn&&!me.standpipe&&!me.items.pack){api.hint?.('已帶著自消防車拉入的水線；要改接送水口需攜帶「水帶背包」（在消防車旁按 U 選裝備）');return;}
+   if(me.hoseIn&&!me.standpipe)note('hoseDrop',`於 ${L.no} 樓放下自消防車拉入的水線，改接送水口`,{floor:L.no});if(me.standpipe===L.no){me.hoseIn=false;me.standpipe=null;me.trail=[];api.hint?.('已拆除送水口水線');return;}
    if(!me.items.pack){api.hint?.('送水口需攜帶「水帶背包」（在消防車旁按 U 選裝備）');return;}me.hoseIn=true;me.standpipe=L.no;me.hoseBudget=PACK;me.trail=[{x:sp.x,z:sp.z,y:base(L.no)+.9}];note('standpipe',`於 ${L.no} 樓送水口接水線（連結送水管，示意）`,{floor:L.no});api.hint?.(`已於 ${L.no} 樓送水口接上水線（40 m，示意）：按住 Space 出水`);return;}
   const stairDoor=plan.doors.find(x=>x.id==='D0'),placed=L.placed;
   if(me.items.fan&&Math.hypot(me.x-stairDoor.x,me.z-stairDoor.z)<2.2){if(!placed.fan){placed.fan={on:true,mesh:fanMesh()};note('fan',`排煙機於 ${L.no} 樓樓梯間門口運轉`,{floor:L.no});const p=ppvState(plan,true);api.hint?.(p.effective?'排煙機運轉：正壓送風，煙由排氣窗排出'+(p.intoFire?'（⚠ 送風範圍含起火房間，會助燃）':''):'排煙機運轉，但'+p.reason);}else{placed.fan.on=!placed.fan.on;api.hint?.(placed.fan.on?'排煙機啟動':'排煙機停止');}return;}
@@ -422,7 +428,7 @@ export function createInterior({createPerson}){
  function background(dt){updateSupport(dt);updateEvacuees(dt);updateAi(dt);}
  function takeCrewSprays(){const s=crewSprays;crewSprays=[];return s;}
  api={scene,active:false,yaw:0,intensity:0,get plan(){return plan;},get env(){return env;},get levels(){return levels;},get level(){return L;},get me(){return me;},get log(){return log;},get crew(){return crew;},get placed(){return L?.placed;},get cap(){return levels.size?stepInfo.cap:1;},get fireFloor(){return fireFloor;},
-  setup,clear,step,enter,exit,update,render,background,addTeam,recallTeam,get aiTeams(){return aiTeams;},interact,ajar,useItem,command,spray,reticle,drawMap,status,breakWindow,setThermal,igniteUpper,igniteLevel,setSupportTeams,handover,get supportTeams(){return supports;},takeCrewSprays,useLevel,
+  setup,clear,step,enter,exit,update,render,background,dropHose,addTeam,recallTeam,get aiTeams(){return aiTeams;},interact,ajar,useItem,command,spray,reticle,drawMap,status,breakWindow,setThermal,igniteUpper,igniteLevel,setSupportTeams,handover,get supportTeams(){return supports;},takeCrewSprays,useLevel,
   victims(){return [...levels.values()].flatMap(lv=>lv.plan.victims);},
   toggleThermal(){if(!me.items.tic){api.hint?.('沒有攜帶熱顯像儀（在消防車旁按 U 選裝備）');return false;}setThermal(!me.thermal);return me.thermal;},
   toggleCrouch(){me.crouch=!me.crouch;return me.crouch;},hoseLeft,
