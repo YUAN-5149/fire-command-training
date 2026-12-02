@@ -1,3 +1,4 @@
+import {conformRoadMesh} from './xinyi-road-drape.js?v=roads-20261202';
 // Sourced curb paths use local metres (east/south). Width, lift and dash cadence are display parameters, not surveys.
 export function paintStrips(path,{width=.15,offset=0,dash=null,step=3}={}){
  const rings=[];let distance=0;
@@ -32,16 +33,18 @@ export function addRoadPaint({T,scene,data,ground}){
   }
  }
  const mats={red:new T.MeshStandardMaterial({color:'#d3272d',roughness:.85,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}),yellow:new T.MeshStandardMaterial({color:'#f0be21',roughness:.85,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6})};
- for(const {kind,position} of chunks.values()){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(position,3));g.computeVertexNormals();g.computeBoundingSphere();const m=new T.Mesh(g,mats[kind]);m.receiveShadow=true;m.name='official curb '+kind;root.add(m);}
+ for(const {kind,position} of chunks.values()){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(position,3));g.computeVertexNormals();g.computeBoundingSphere();const m=new T.Mesh(g,mats[kind]);m.receiveShadow=true;m.name='official curb '+kind;conformRoadMesh(T,m,ground);root.add(m);}
  root.userData.source=data.source;scene.add(root);return root;
 }
 
 // Extend the existing display terrain outside the curated core; the clamped interpolation is explicitly not DEM.
 export function outerGroundGeometry({bbox,coreBbox,project,ground,step=32}){
  const [x0,z1]=project(bbox[0],bbox[1]),[x1,z0]=project(bbox[2],bbox[3]);
- const [cx0,cz1]=project(coreBbox[0],coreBbox[1]),[cx1,cz0]=project(coreBbox[2],coreBbox[3]);
+ const [rawX0,rawZ1]=project(coreBbox[0],coreBbox[1]),[rawX1,rawZ0]=project(coreBbox[2],coreBbox[3]);
+ const cx0=ground.x0??rawX0,cz0=ground.z0??rawZ0,cx1=ground.cell?cx0+(ground.nx-1)*ground.cell:rawX1,cz1=ground.cell?cz0+(ground.nz-1)*ground.cell:rawZ1;
+ const gx=ground.cell?Array.from({length:ground.nx},(_,i)=>cx0+i*ground.cell):[],gz=ground.cell?Array.from({length:ground.nz},(_,i)=>cz0+i*ground.cell):[];
  const axis=(lo,hi,edges)=>[...new Set([lo,hi,...edges.filter(v=>v>lo&&v<hi),...Array.from({length:Math.ceil((hi-lo)/step)},(_,i)=>Math.min(hi,lo+i*step))])].sort((a,b)=>a-b);
- const xs=axis(x0,x1,[cx0,cx1]),zs=axis(z0,z1,[cz0,cz1]),position=[];
+ const xs=axis(x0,x1,[cx0,cx1,...gx]),zs=axis(z0,z1,[cz0,cz1,...gz]),position=[];
  for(let j=1;j<zs.length;j++)for(let i=1;i<xs.length;i++){
   const a=xs[i-1],b=xs[i],c=zs[j-1],d=zs[j];if((a+b)/2>cx0&&(a+b)/2<cx1&&(c+d)/2>cz0&&(c+d)/2<cz1)continue;
   for(const [x,z] of [[a,c],[a,d],[b,c],[b,c],[a,d],[b,d]])position.push(x,ground.at(x,z)-.02,z);
