@@ -1,3 +1,4 @@
+import {terrainTriangleHeight,conformTriangles,indexSurfaceData} from './xinyi-road-drape.js?v=roads-20261202';
 import {stationPositions} from './xinyi-station-spawn.js';
 // 信義街景漫遊：圖資轉換為本地公尺座標的純函式（不依賴 Three.js，可於 Node 測試）。
 // 建物牆面與屋頂：臺北市 2024 LOD1 官方量體；道路：OSM；路燈：臺北市開放資料。
@@ -28,10 +29,7 @@ export function buildHeightField(buildings,bbox,cell=8){
  // 輕度平滑，避免相鄰量體牆腳差異造成尖點。
  const out=new Float32Array(h);
  for(let j=1;j<nz-1;j++)for(let i=1;i<nx-1;i++){const k=j*nx+i;out[k]=(h[k]*4+h[k-1]+h[k+1]+h[k-nx]+h[k+nx])/8;}
- return {x0,z0,cell,nx,nz,h:out,at(x,z){
-  const fx=Math.min(Math.max((x-x0)/cell,0),nx-1.001),fz=Math.min(Math.max((z-z0)/cell,0),nz-1.001),i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,k=j*nx+i;
-  return out[k]*(1-u)*(1-v)+out[k+1]*u*(1-v)+out[k+nx]*(1-u)*v+out[k+nx+1]*u*v;
- }};
+ const field={x0,z0,cell,nx,nz,h:out};return {...field,at:(x,z)=>terrainTriangleHeight(field,x,z)};
 }
 
 // 將 GIS 頁建構函式輸出的經緯度頂點轉為本地公尺座標；relative 表示 z 為離地高（與 GIS 頁 relative-to-ground 相同）。
@@ -91,7 +89,7 @@ export function buildStreetBase(features,ground,inFocus,{step=4}={}){
    for(const [x,z] of [pts[0],pts[pts.length-1]]){const c=g.position.length/3,y=ground.at(x,z)+height;g.position.push(x,y,z);for(let k=0;k<=12;k++){const t=k/12*Math.PI*2;const px=x+Math.cos(t)*half,pz=z-Math.sin(t)*half;g.position.push(px,ground.at(px,pz)+height,pz);if(k)g.index.push(c,c+k,c+k+1);}}
   }
  }
- return Object.values(groups);
+ return Object.values(groups).map(g=>{if(!ground.cell)return g;const built=indexSurfaceData(conformTriangles(g.position,ground,{index:g.index}));return {...g,position:Array.from(built.position),index:built.index};});
 }
 
 export function nearestStreet(features,x,z,maxDistance=18){
