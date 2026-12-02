@@ -122,6 +122,10 @@
     <h2>建物外牆（第 2 階段，示意）</h2>
     <label><input type="checkbox" id="facadeFaces" checked> 側牆少窗／無窗、背面鐵窗後陽台與盆栽、側背面雨痕</label>
     <p class="note">依逐街精修標準 P2：牆面分臨街、與鄰棟相貼（側牆）與後巷（背面）。未精修建物依外觀分類套用通則（證據 C，示意，待照片核對）；已精修建物依其 faces 資料。</p>
+    <h2>效能測試</h2>
+    <p class="note">在三個地點各測 12 秒（第 2 階段外牆開、關各一次），量平均與 1% 低值 FPS。請先下車步行；測試中不要操作。結果可複製傳回，用來判斷手機是否需要降低細節。</p>
+    <div class="toggles"><button id="benchStart">開始效能測試（約 40 秒）</button><button id="benchCopy" disabled>複製結果</button></div>
+    <pre id="benchResult" class="note" style="white-space:pre-wrap"></pre>
     <h2>室內平面（下次派遣生效）</h2>
     <label>平面<select id="indoorLayout"><option value="auto">自動（6 層以上用高樓住宅）</option><option value="roomform">高樓住宅標準層（ROOMFORM pp4）</option><option value="generic">依立面寬度的示意平面</option></select></label>
     <label>起火房間（高樓住宅）<select id="indoorFire"><option value="random">隨機</option><option value="living">客廳</option><option value="master">主臥</option></select></label>
@@ -196,6 +200,6 @@ addEventListener('error',function(e){fail(e.message||'檔案無法讀取：'+(e.
 addEventListener('unhandledrejection',function(e){fail(e.reason&&e.reason.message||e.reason);});
 setTimeout(function(){if(!document.getElementById('loading').hidden){var s=document.getElementById('loadStep');s.textContent+='（載入時間較長，手機或網路較慢時可能需要 1 分鐘以上）';}},30000);})();
 </script>
-<script type="module" src="xinyi-street.js?v=s72-faces-20261117"></script>
+<script type="module" src="xinyi-street.js?v=s73-weather-bench-20261117"></script>
 </body>
 </html>

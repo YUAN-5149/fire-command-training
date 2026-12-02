@@ -80,9 +80,10 @@ export function cellV(i){const c=i%16,r=Math.floor(i/16);return [c/16,1-(r+1)/2,
 // 老舊感（依富錦街公寓外觀升級的作法，見 dist/weathered-apartment.js）：女兒牆垂流、牆腳潮濕、
 // 老公寓的 PVC 落水管與黃色瓦斯立管（每層分支進牆；各戶瓦斯錶集中在一樓），一樓電錶箱。位置為示意，非實測。
 const PVC=linHex('#c8cac2'),GAS=linHex('#d9b437'),BRACKET=linHex('#6f7470'),GASM=linHex('#8f938c');
-function weather(G,F,H,fh,style,shop,floors,top,nb,bw,pw){
+function weather(G,F,H,fh,style,shop,floors,top,nb,bw,pw,wg=2,rd=null){
  const W=F.W;
- for(let a=0,i=0;a<W-.2;a+=3,i++)label(G,F,'stain',cellS(2,i%4),a,Math.min(a+3,W),.026,top,top+1);       // 女兒牆垂流
+ if(wg>=3&&rd)decay(G,F,fh,shop,floors,top,nb,bw,pw,rd);
+ if(wg>=1)for(let a=0,i=0;a<W-.2;a+=3,i++)label(G,F,'stain',cellS(2,i%4),a,Math.min(a+3,W),.026,top,top+1);       // 女兒牆垂流（斑駁 1 以上）
  if(!shop)for(let a=0,i=0;a<W-.2;a+=3,i++)label(G,F,'stain',cellS(3,(i+1)%4),a,Math.min(a+3,W),.006,0,.9); // 牆腳潮濕
  if(style!==0)return;
  // 落水管：牆的一端由女兒牆頂下到地面，每 1.6 m 一個管束
@@ -99,12 +100,12 @@ function weather(G,F,H,fh,style,shop,floors,top,nb,bw,pw){
 }
 
 // 一面臨街牆：W 牆寬、H 牆高、fh 樓高
-function streetWall(G,F,H,fh,style,shop,colour,r){
+function streetWall(G,F,H,fh,style,shop,colour,r,wg=2,rd=null){
  const W=F.W,tile=linHex(colour),nb=Math.max(1,Math.round(W/3.3)),bw=W/nb,floors=Math.max(1,Math.floor(H/fh+.01)),pw=Math.min(.4,bw*.14),top=floors*fh;
  for(let f=1;f<floors;f++)box(G,'trim',F,0,W,0,.07,f*fh-.07,f*fh+.07);
  box(G,'tile',F,0,W,-.2,.02,top,top+1,tile);box(G,'trim',F,-.02,W+.02,-.25,.08,top+1,top+1.08);
  if(top<H-.3)box(G,'tile',F,0,W,-.25,0,top,H,tile);
- weather(G,F,H,fh,style,shop,floors,top,nb,bw,pw);
+ weather(G,F,H,fh,style,shop,floors,top,nb,bw,pw,wg,rd);
  // 一樓
  // 騎樓地坪與人行道同高（不推測墊高；高差待現地量測，見 docs/street-elevation-walkability-rules.md），
  // 僅留 FT 厚的薄面避免與地面閃爍，不納入可步行面
@@ -131,7 +132,7 @@ function streetWall(G,F,H,fh,style,shop,colour,r){
     box(G,'glass',F,ox0,ox1,-.2,-.18,z0,z0+head);for(const xx of [ox0,(ox0+ox1)/2-.025,ox1-.05])box(G,'frame',F,xx,xx+.05,-.2,-.14,z0,z0+head);
     continue;}
    box(G,'tile',F,ox0,ox1,-.25,0,z0,z0+sill,tile);box(G,'trim',F,ox0-.06,ox1+.06,0,.09,z0+sill-.06,z0+sill);
-   label(G,F,'stain',cellS(0,(k*3+f)%4),ox0-.1,ox1+.1,.006,Math.max(z0+sill-1.3,z0-.42),z0+sill-.06);   // 窗台兩端雨痕
+   if(wg>=1)label(G,F,'stain',cellS(0,(k*3+f)%4),ox0-.1,ox1+.1,.006,Math.max(z0+sill-1.3,z0-.42),z0+sill-.06);   // 窗台兩端雨痕（斑駁 1 以上；0 新建只留牆腳）
    box(G,r()<.35?'glassLit':'glass',F,ox0,ox1,-.2,-.18,z0+sill,z0+head);   // 約三成窗夜間亮燈
    for(const [a0,a1,b0,b1] of [[ox0,ox0+.05,sill,head],[ox1-.05,ox1,sill,head],[(ox0+ox1)/2-.025,(ox0+ox1)/2+.025,sill,head],[ox0,ox1,sill,sill+.05],[ox0,ox1,head-.05,head]])
     box(G,'frame',F,a0,a1,-.2,-.13,z0+b0,z0+b1);
@@ -144,7 +145,7 @@ function streetWall(G,F,H,fh,style,shop,colour,r){
     box(G,'ac',F,ac-.4,ac+.4,.04,.32,za,za+.52);box(G,'acgrille',F,ac-.36,ac+.16,.32,.335,za+.06,za+.46);
     // 外掛構件載入後換成冷氣室外機（含支架與鏽蝕雨遮）與排水管；機下一道滴水痕
     const v=AC_V[(k*7+f*3)%6];slot(G,F,'ac',v,ac,0,za-.12,.76);slot(G,F,'acwire',3,ac+.1,0,za-.55,.5);
-    label(G,F,'stain',cellS(1,(k+f)%4),ac-.3,ac+.3,.006,za-1.25,za);}
+    if(wg>=1)label(G,F,'stain',cellS(1,(k+f)%4),ac-.3,ac+.3,.006,za-1.25,za);}
   }}
  // 直立招牌
  if(shop&&floors>1)for(let k=1;k<nb;k++){if(r()>.55)continue;const x=k*bw,L=Math.min(H-fh-.8,2.2+r()*2.2);if(L<1.5)continue;
@@ -159,9 +160,10 @@ export function buildStreetFacades(items,{project}){
  const G=new Geo();let walls=0;
  for(const it of items){const b=it.b,r=rng('facade'+b.id);
   let cx=0,cz=0;for(const w of b.walls){const [x,z]=project(w.a[0],w.a[1]);cx+=x;cz+=z;}cx/=b.walls.length;cz/=b.walls.length;
+  const wg=Number.isInteger(it.weather)?it.weather:it.style===0?2:1,rd=rng('decay'+b.id);   // 斑駁等級；等級 3 構件用獨立亂數，不改變既有鐵窗／冷氣配置
   for(const k of it.walls){const w=b.walls[k],[ax,az]=project(w.a[0],w.a[1]),[bx,bz]=project(w.b[0],w.b[1]);
    let nx=w.n[0],nz=-w.n[1];if(((ax+bx)/2-cx)*nx+((az+bz)/2-cz)*nz<0){nx=-nx;nz=-nz;}
-   streetWall(G,frame(ax,az,bx,bz,w.a[2],nx,nz),w.h,it.floorH,it.style,it.shop,it.colour,r);walls++;}}
+   streetWall(G,frame(ax,az,bx,bz,w.a[2],nx,nz),w.h,it.floorH,it.style,it.shop,it.colour,r,wg,rd);walls++;}}
  return {groups:G.g,walls,slots:G.slots};
 }
 
@@ -214,6 +216,32 @@ export function createShophouseMaterials(T){
  return M;
 }
 // 污漬圖集（canvas 程序產生，與 weathered-apartment.js 同一套垂流畫法）：透明底、深色半透明污痕
+// 斑駁等級 3 圖集（4 欄 × 2 列，每格 256 px）：列 0 補漆色塊／磁磚色差（欄 0–1 偏淺新漆、2 偏灰水泥、3 磁磚脫落露底）；列 1 壁癌白華（下緣濃、上緣不規則）。
+export function cellD(row,col){const e=2/1024;return [col/4+e,1-(row+1)/2+e/2,(col+1)/4-e,1-row/2-e/2];}
+// 等級 3：窗下牆與窗間樓板帶的補漆色塊、少數磁磚脫落；牆腳與落水管、瓦斯立管旁壁癌白華。位置為示意。
+function decay(G,F,fh,shop,floors,top,nb,bw,pw,rd){const W=F.W;
+ for(let f=1;f<floors;f++)for(let k=0;k<nb;k++){const x=k*bw,z0=f*fh;
+  if(rd()<.32){const a=x+pw+rd()*Math.max(.1,bw-2*pw-1.2),w=.7+rd()*1.1;label(G,F,'decay',cellD(0,Math.floor(rd()*3)),a,Math.min(a+w,x+bw-pw),.008,z0+.05,z0+.85);}
+  if(rd()<.22){const a=x+rd()*Math.max(.1,bw-1.6),w=.9+rd()*1.4;label(G,F,'decay',cellD(0,rd()<.5?3:1),a,Math.min(a+w,x+bw),.008,z0+fh-.42,z0+fh+.06);}}
+ if(!shop)for(let a=0,i=0;a<W-.2;a+=2.5,i++)if(rd()<.7)label(G,F,'decay',cellD(1,i%4),a,Math.min(a+2.5,W),.009,0,1.1+rd()*.5);
+ for(const xp of [W-.3,shop?.3:Math.min(.35,pw*.9)])label(G,F,'decay',cellD(1,Math.floor(rd()*4)),xp-.45,xp+.45,.009,shop?fh:0,(shop?fh:0)+1.6+rd()*.8);
+}
+export function decayAtlas(T){
+ const Z=1024,C=256,c=document.createElement('canvas');c.width=Z;c.height=C*2;const x=c.getContext('2d');
+ let seed=3141;const r=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296;
+ for(let col=0;col<4;col++){const X=col*C;x.save();x.beginPath();x.rect(X,0,C,C*2);x.clip();
+  // 列 0：補漆色塊（不規則矩形、邊緣柔化）
+  const tone=col<2?'246,240,226':col===2?'150,150,144':'128,126,120',alpha=col<2?.42:col===2?.5:.8;
+  x.filter='blur(3px)';x.fillStyle=`rgba(${tone},${alpha})`;x.beginPath();x.moveTo(X+20+r()*20,20+r()*20);x.lineTo(X+C-20-r()*20,14+r()*20);x.lineTo(X+C-14-r()*20,C-20-r()*20);x.lineTo(X+20+r()*20,C-14-r()*24);x.closePath();x.fill();x.filter='none';
+  if(col===3){x.strokeStyle='rgba(90,88,82,.6)';x.lineWidth=2;for(let gx=X+30;gx<X+C-30;gx+=32){x.beginPath();x.moveTo(gx,30);x.lineTo(gx,C-30);x.stroke();}for(let gy=30;gy<C-30;gy+=12){x.beginPath();x.moveTo(X+30,gy);x.lineTo(X+C-30,gy);x.stroke();}}
+  for(let n=0;n<200;n++){x.fillStyle=`rgba(${tone},${.05+r()*.15})`;x.fillRect(X+r()*C,r()*C,1+r()*3,1+r()*3);}
+  // 列 1：壁癌白華（自下緣往上、上緣起伏、鹽結晶顆粒）
+  x.save();x.beginPath();x.moveTo(X,2*C);for(let u=0;u<=C;u+=6)x.lineTo(X+u,C+C*(.15+.35*Math.abs(Math.sin((u+col*50)*.03))+r()*.15));x.lineTo(X+C,2*C);x.closePath();x.clip();
+  const g=x.createLinearGradient(0,C*1.15,0,2*C);g.addColorStop(0,'rgba(240,240,232,.08)');g.addColorStop(.5,'rgba(240,240,232,.45)');g.addColorStop(1,'rgba(246,246,240,.75)');x.fillStyle=g;x.fillRect(X,C,C,C);
+  for(let n=0;n<500;n++){x.fillStyle=`rgba(252,252,248,${.15+r()*.4})`;x.fillRect(X+r()*C,C+C*.3+r()*C*.7,1+r()*2,1+r()*2);}x.restore();
+  x.restore();}
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
+}
 export function stainAtlas(T){
  const Z=1024,C=256,c=document.createElement('canvas');c.width=c.height=Z;const x=c.getContext('2d');
  let seed=5149;const r=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296;
@@ -279,11 +307,12 @@ export function addShophouses({T,scene,cells,roofs,project}){
  M.textH=new T.MeshBasicMaterial({map:atl.H,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
  M.textV=new T.MeshBasicMaterial({map:atl.V,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,side:T.DoubleSide});
  M.stain=new T.MeshStandardMaterial({name:'stain',map:stainAtlas(T),transparent:true,depthWrite:false,roughness:.95,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+ M.decay=new T.MeshStandardMaterial({name:'decay',map:decayAtlas(T),transparent:true,depthWrite:false,roughness:.95,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-3});
  const meshes=(src,name,parent)=>{let n=0;for(const [k,a] of Object.entries(src)){if(!a.index.length)continue;
   for(const c of chunkGroup(a)){const g=new T.BufferGeometry();
    g.setAttribute('position',new T.Float32BufferAttribute(c.position,3));g.setAttribute('normal',new T.Float32BufferAttribute(c.normal,3));
    g.setAttribute('uv',new T.Float32BufferAttribute(c.uv,2));g.setAttribute('color',new T.Float32BufferAttribute(c.color,3));g.setIndex(c.index);g.computeBoundingSphere();
-   const m=new T.Mesh(g,M[k]);m.name=name+' '+k+' '+c.key;m.castShadow=!k.startsWith('text')&&k!=='stain';m.receiveShadow=true;parent.add(m);n+=c.position.length/3;}}return n;};
+   const m=new T.Mesh(g,M[k]);m.name=name+' '+k+' '+c.key;m.castShadow=!k.startsWith('text')&&k!=='stain'&&k!=='decay';m.receiveShadow=true;parent.add(m);n+=c.position.length/3;}}return n;};
  const roofGroup=new T.Group();roofGroup.name='roof sheds';group.add(roofGroup);
  let verts=meshes(roofs.groups,'roof sheds',roofGroup);
  const state=cells.map(c=>({...c,built:null}));

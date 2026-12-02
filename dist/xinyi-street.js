@@ -42,8 +42,8 @@ import {unproject} from './xinyi-street-world.js?v=garage-20261023';
 import {buildDistrictBatch} from './geo-district.js';
 import {addLanesToScene} from './xinyi-lanes.js?v=roads-20261023';
 import {addFurnitureToScene} from './xinyi-furniture.js?v=7';
-import {buildFacadeBatch,createFacadeMaterial,facadeGeometry,facadeProps,addFacadeProps,overrideIndex,applyFills,styleOf,classifyWalls} from './xinyi-facades.js?v=10b';
-import {detailWalls,shedHeight,facadeCells,buildRoofSheds,addShophouses} from './xinyi-shophouse.js?v=10';
+import {buildFacadeBatch,createFacadeMaterial,facadeGeometry,facadeProps,addFacadeProps,overrideIndex,applyFills,styleOf,classifyWalls,previewWeather} from './xinyi-facades.js?v=11';
+import {detailWalls,shedHeight,facadeCells,buildRoofSheds,addShophouses} from './xinyi-shophouse.js?v=11';
 import {kitPlacements,createFacadeKits} from './facade-kits.js?v=4';
 import {loadLandmarks,isLandmarkVolume,localToLonLat,footprintBuilding,addLandmarksToThree} from './landmarks-real.js?v=2';
 import {drapeSite,enhanceEoc} from './eoc-detail.js?v=rules-20261027';
@@ -113,17 +113,19 @@ let detailMats,farMat,facadeSigns=null,shophouse=null,facadePlants=null;
   const shopItems=[],shedItems=[],skip=new Map(),nearRoad=(x,z)=>!!nearestStreet(streets.features,x,z,10);
   for(const b of basic){const st=styleOf(styles.buildings,b,overrides),top=Math.max(...b.walls.map(w=>w.h)),floorH=Math.max(2.8,Math.min(5,top/Math.max(1,st.levels)));
    const ws=detailWalls(b,st.style,!!overrides[b.id],{project,facesStreet:nearRoad});
-   if(ws.length){shopItems.push({b,style:st.style,shop:st.shop,colour:st.colour,floorH,walls:ws});skip.set(b.id,new Set(ws));}
+   if(ws.length){shopItems.push({b,style:st.style,shop:st.shop,colour:st.colour,floorH,walls:ws,weather:previewWeather(st,weatherPreview)});skip.set(b.id,new Set(ws));}
    const h=shedHeight(b,st.style);if(h)shedItems.push({b,h});}
   const skipWall=(b,k)=>skip.get(b.id)?.has(k)??false;
+  // ?weather=0–3：所有老公寓（style 0，含已精修者）斑駁等級暫時改為指定值，只供預覽比較；不寫回資料，未經照片確認。
+  const wq=new URLSearchParams(location.search).get('weather'),weatherPreview=/^[0-3]$/.test(wq??'')?+wq:null;
   // 第 2 階段（逐街精修 P2）：牆面分臨街／側牆／背面，側牆少窗或無窗、背面鐵窗後陽台（依 faceSpec，未精修者為證據 C 示意）。
   const faceOf=classifyWalls(basic,{project,facesStreet:(x,z)=>!!nearestStreet(streets.features,x,z,9)});
-  const fb=buildFacadeBatch(basic,styles.buildings,overrides,{skipWall,faceOf});farMat=createFacadeMaterial(T);const far=new T.Mesh(facadeGeometry(T,fb,toLocal,ground,linearColors),farMat);far.castShadow=false;far.receiveShadow=true;far.name='xinyi facades';scene.add(far);
-  const fp=addFacadeProps(T,scene,facadeProps(basic,styles.buildings,{project,overrides,skipWall,shed:shedHeight,faceOf,facesStreet:(x,z)=>!!nearestStreet(streets.features,x,z,9)}));facadeSigns=fp.signMat;facadePlants=fp.group.getObjectByName('facade plant');
+  const fb=buildFacadeBatch(basic,styles.buildings,overrides,{skipWall,faceOf,weather:weatherPreview});farMat=createFacadeMaterial(T);const far=new T.Mesh(facadeGeometry(T,fb,toLocal,ground,linearColors),farMat);far.castShadow=false;far.receiveShadow=true;far.name='xinyi facades';scene.add(far);
+  const fp=addFacadeProps(T,scene,facadeProps(basic,styles.buildings,{project,overrides,skipWall,shed:shedHeight,faceOf,weather:weatherPreview,facesStreet:(x,z)=>!!nearestStreet(streets.features,x,z,9)}));facadeSigns=fp.signMat;facadePlants=fp.group.getObjectByName('facade plant');
   // 精細立面逐格延後建構；每格先放只含精細牆的簡易立面（不含屋頂），精細網格建好後隱藏
   const cells=facadeCells(shopItems,{project});
   for(const c of cells){const bs=c.items.map(it=>({...it.b,roofs:[]}));
-   const g=buildFacadeBatch(bs,styles.buildings,overrides,{skipWall:(b,k)=>!skipWall(b,k),faceOf});
+   const g=buildFacadeBatch(bs,styles.buildings,overrides,{skipWall:(b,k)=>!skipWall(b,k),faceOf,weather:weatherPreview});
    c.proxy=new T.Mesh(facadeGeometry(T,g,toLocal,ground,linearColors),farMat);c.proxy.castShadow=false;c.proxy.receiveShadow=true;c.proxy.name='street facade proxy '+c.key;scene.add(c.proxy);}
   shophouse=addShophouses({T,scene,cells,roofs:buildRoofSheds(shedItems,{project}),project});
   // 老舊立面外掛構件（冷氣室外機、排水管、電錶箱；blender/build_weathered_parts.py 由 BuildingGeneratorThreeJS 組件包取出，CC BY 4.0 uday），背景載入
@@ -960,12 +962,31 @@ function pollPad(){
 function lookPad(dt){const [x,y]=state.pad.look;if(!x&&!y)return;const k=settings.sens;state.yaw-=x*2.6*k*dt;state.pitch=Math.min(1.25,Math.max(state.mode==='interior'?-.75:.05,state.pitch+y*1.8*k*dt*(settings.invertY?-1:1)));state.camHold=1.5;}
 addEventListener('gamepadconnected',()=>{padNotice=false;});
 let lastFrame=0;
+// 效能測試（設定→效能測試）：固定三個地點、每點先開第 2 階段外牆再關閉，各 6 秒（前 1 秒暖機不計），
+// 測量期間不自動調整畫質。結果：平均 FPS、1% 低值（99 百分位幀時間）、繪製呼叫、三角形數與裝置資訊，可複製回報。
+const bench={on:false,seg:0,t:0,samples:[],results:[],segs:[]};
+function startBench(){if(state.mode!=='walk'){flashHint('請先下車、在室外步行時再做效能測試');return;}
+ const P=[{name:'信義分隊前街道',x:spawn.x,z:spawn.z,yaw:spawn.heading},{name:'老公寓後巷（第 2 階段背面）',x:291.1,z:-838.1,yaw:Math.PI/2},{name:'信義計畫區高樓',x:0,z:40,yaw:0}];
+ bench.segs=P.flatMap(p=>[{...p,faces:true},{...p,faces:false}]);bench.on=true;bench.seg=-1;bench.results=[];bench.restore={x:state.x,z:state.z,yaw:state.yaw,faces:$('facadeFaces').checked};
+ setPaused(false);benchNext();showNotice('效能測試中（約 40 秒），請勿操作',4000);}
+function benchNext(){bench.seg++;bench.t=0;bench.samples=[];renderer.info.reset?.();const sg=bench.segs[bench.seg];if(!sg){benchDone();return;}
+ state.x=sg.x;state.z=sg.z;state.yaw=sg.yaw;state.pitch=.2;$('facadeFaces').checked=sg.faces;$('facadeFaces').onchange();}
+function benchTick(raw){const sg=bench.segs[bench.seg];if(!sg)return;bench.t+=raw;state.yaw=sg.yaw+bench.t*.35;
+ if(bench.t>1)bench.samples.push(raw*1000);
+ if(bench.t>=7){const a=[...bench.samples].sort((p,q)=>p-q),avg=a.reduce((p,q)=>p+q,0)/a.length,p99=a[Math.min(a.length-1,Math.floor(a.length*.99))];
+  bench.results.push({place:sg.name,faces:sg.faces,fps:+(1000/avg).toFixed(1),low1:+(1000/p99).toFixed(1),frameMs:+avg.toFixed(2),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,frames:a.length});benchNext();}}
+function benchDone(){bench.on=false;const r=bench.restore;state.x=r.x;state.z=r.z;state.yaw=r.yaw;$('facadeFaces').checked=r.faces;$('facadeFaces').onchange();
+ const gl=renderer.getContext(),dbg=gl.getExtension('WEBGL_debug_renderer_info');
+ const out={date:new Date().toISOString(),ua:navigator.userAgent,gpu:dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):'(未提供)',screen:`${innerWidth}×${innerHeight} @${devicePixelRatio}`,pixelRatio:renderer.getPixelRatio(),quality:`${settings.quality}（${quality.level}）`,fpsCap:settings.fps,results:bench.results};
+ bench.last=out;const txt=bench.results.map(q=>`${q.place}｜外牆${q.faces?'開':'關'}：平均 ${q.fps} FPS、1% 低值 ${q.low1} FPS、繪製 ${q.calls} 次、三角形 ${(q.triangles/1e6).toFixed(2)} M`).join('\n');
+ $('benchResult').textContent=`${out.gpu}\n${out.screen}・畫質 ${out.quality}・上限 ${out.fpsCap} FPS\n${txt}`;$('benchCopy').disabled=false;console.log('[bench]',JSON.stringify(out));
+ setPaused(true);showNotice('效能測試完成：結果在「設定」最下方，可按「複製結果」傳回',5000);}
 function frame(now){
  requestAnimationFrame(frame);
  // 30 FPS 省電：未到間隔就跳過這一幀；暫停時停止模擬與繪製。
  if(settings.fps===30&&now-lastFrame<1000/30-2)return;lastFrame=now;
  if(document.hidden||pollPad()||state.paused||bigmap.open){clock.update(now);return;}
- clock.update(now);const rawDt=clock.getDelta(),dt=Math.min(rawDt,.05),t=clock.getElapsed();quality.sample(rawDt);
+ clock.update(now);const rawDt=clock.getDelta(),dt=Math.min(rawDt,.05),t=clock.getElapsed();if(bench.on)benchTick(rawDt);else quality.sample(rawDt);
  lookPad(dt);
  stationTeam.update(dt,{mode:state.mode,truck,leader:state,blockers:[...truckCircles(),...life.circles(),...(aerial?.circles()??[])]});
  zhuangjing?.update(state);
@@ -1064,6 +1085,7 @@ $('zebraReview').onchange=()=>{settings.zebraReview=$('zebraReview').checked;zeb
 $('zebraStatus').textContent='黑白斑馬線：'+zebraCrossings.counts.mapped+' 段有 OSM 斑馬線標記；另 '+zebraCrossings.counts.review+' 段已有穿越道位置，條紋樣式待核對。寬度、條紋與間距仍為示意。';
 $('indoorLayout').value=settings.indoorLayout??'auto';$('indoorLayout').onchange=()=>{settings.indoorLayout=$('indoorLayout').value;saveSettings();};
 $('indoorFire').value=settings.indoorFire??'random';$('indoorFire').onchange=()=>{settings.indoorFire=$('indoorFire').value;saveSettings();};
+$('benchStart').onclick=startBench;$('benchCopy').onclick=()=>{const t=JSON.stringify(bench.last,null,1);navigator.clipboard?.writeText(t).then(()=>flashHint('已複製效能測試結果'),()=>flashHint('無法複製，請手動選取文字'));};
 $('facadeFaces').checked=settings.facadeFaces!==false;const applyFaces=()=>{if(farMat?.userData.uFaces)farMat.userData.uFaces.value=$('facadeFaces').checked?1:0;if(facadePlants)facadePlants.visible=$('facadeFaces').checked;};applyFaces();
 $('facadeFaces').onchange=()=>{settings.facadeFaces=$('facadeFaces').checked;applyFaces();saveSettings();};
 $('roadTexture').checked=settings.roadTexture!==false;roadSurface?.setTextures($('roadTexture').checked);
@@ -1087,5 +1109,5 @@ $('loading').hidden=true;
 {const at=new URLSearchParams(location.search).get('at');if(at)goToLandmark(at);}
 // 測試用：以固定時間步推進模擬（不渲染）。
 grassReviewUiReady=true;if(sidewalks&&new URLSearchParams(location.search).get('review')==='sidewalk'&&!sidewalkReview)reviewSidewalks();if(shortGrass&&new URLSearchParams(location.search).get('review')==='grass'&&!grassReview)reviewShortGrass();
-window.__xinyiStreet={roadSurface,get unitLayout(){return unitLayout;},indoorLayoutFor,get sidewalks(){return sidewalks;},get lawnGrass(){return lawnGrass;},get shortGrass(){return shortGrass;},get treeForest(){return treeForest;},get tankerKit(){return tankerKit;},get surveyKit(){return surveyKit;},walkSurface,youBike,zhuangjing,stationTeam,squadKit,openSquads,renderSquads,squadCtx,resetIndoor(closed){mission.indoor=setupIndoor(mission.site,closed);mission.intensity=closed?.3:.55;renderIndoorLine();},indoor,enterBuilding,exitBuilding,openEquip,nearEntry,interiorKey,supplyAction,toggleNozzle,fireList,get upperFx(){return upperFx;},missionRecord,sceneCircles,mapMarkers,openTransport,renderTransport,openTriage,submitTriage,renderer,gis,get gisDep(){return gisDep;},syncGisLink,get aerial(){return aerial;},aerialAction,setAerialMode,get aerialPreview(){return aerialPreview;},fireFx,scene,camera,get mission(){return mission;},startMission,toggleHose,state,truck,colliders,ground,life,applyTime,quality,settings,setPaused,bigmap,openMap,closeMap,setWaypoint,audio,routeGraphs,pollPad,tick(dt,n=1){for(let i=0;i<n;i++){zhuangjing?.update(state);stationTeam.update(dt,{mode:state.mode,truck,leader:state,blockers:[...truckCircles(),...life.circles(),...(aerial?.circles()??[])]});state.mode==='walk'?updateWalk(dt):state.mode==='drive'?updateDrive(dt):updateInterior(dt);updateAerial(dt);updateMission(dt,i*dt);updateAir(dt);actionKit.updateCharacters(dt);if(state.mode==='walk')placeCharacterFeet(player,person,walkSurface);}}};
+window.__xinyiStreet={roadSurface,bench,startBench,get unitLayout(){return unitLayout;},indoorLayoutFor,get sidewalks(){return sidewalks;},get lawnGrass(){return lawnGrass;},get shortGrass(){return shortGrass;},get treeForest(){return treeForest;},get tankerKit(){return tankerKit;},get surveyKit(){return surveyKit;},walkSurface,youBike,zhuangjing,stationTeam,squadKit,openSquads,renderSquads,squadCtx,resetIndoor(closed){mission.indoor=setupIndoor(mission.site,closed);mission.intensity=closed?.3:.55;renderIndoorLine();},indoor,enterBuilding,exitBuilding,openEquip,nearEntry,interiorKey,supplyAction,toggleNozzle,fireList,get upperFx(){return upperFx;},missionRecord,sceneCircles,mapMarkers,openTransport,renderTransport,openTriage,submitTriage,renderer,gis,get gisDep(){return gisDep;},syncGisLink,get aerial(){return aerial;},aerialAction,setAerialMode,get aerialPreview(){return aerialPreview;},fireFx,scene,camera,get mission(){return mission;},startMission,toggleHose,state,truck,colliders,ground,life,applyTime,quality,settings,setPaused,bigmap,openMap,closeMap,setWaypoint,audio,routeGraphs,pollPad,tick(dt,n=1){for(let i=0;i<n;i++){zhuangjing?.update(state);stationTeam.update(dt,{mode:state.mode,truck,leader:state,blockers:[...truckCircles(),...life.circles(),...(aerial?.circles()??[])]});state.mode==='walk'?updateWalk(dt):state.mode==='drive'?updateDrive(dt):updateInterior(dt);updateAerial(dt);updateMission(dt,i*dt);updateAir(dt);actionKit.updateCharacters(dt);if(state.mode==='walk')placeCharacterFeet(player,person,walkSurface);}}};
 requestAnimationFrame(frame);
