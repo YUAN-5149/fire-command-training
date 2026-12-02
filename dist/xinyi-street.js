@@ -34,7 +34,7 @@ import {generateCasualties,loadAmbulance,transportReference,mciComplete,priority
 import {createSquads,SQUAD,pickFloor} from './xinyi-street-squads.js?v=garage-20261023';
 import {createTanker,TANKER} from './xinyi-street-tanker.js?v=survey-20261025';
 import {createSurveyCar,SURVEY_CAR} from './xinyi-street-survey-car.js?v=survey-20261025';
-import {createInterior} from './xinyi-street-interior.js?v=roomform-20261117';
+import {createInterior} from './xinyi-street-interior.js?v=hose-20261202';
 import {INTERIOR,EXPOSURE,EQUIPMENT,CARRY_LIMIT,hoseRemaining,layerHeight,buildingFloors} from './xinyi-street-interior-rules.js?v=roomform-20261117';
 import {createGisLayer,writeBack} from './xinyi-street-gis.js?v=s25';
 import {storeKey} from './deployment-store.js?v=s25';
@@ -110,14 +110,14 @@ let detailMats,farMat,facadeSigns=null,shophouse=null,facadePlants=null;
  const styles=legacyFacades?null:await fetch('assets/building-styles-xinyi.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null);
  if(styles){
   // 臺北街屋精細立面（逐街精修老公寓／住宅大樓的臨街牆）與老公寓屋頂鐵皮加蓋（xinyi-shophouse.js）
+  // ?weather=0–3：所有老公寓（style 0，含已精修者）斑駁等級暫時改為指定值，只供預覽比較；不寫回資料，未經照片確認。
+  const wq=new URLSearchParams(location.search).get('weather'),weatherPreview=/^[0-3]$/.test(wq??'')?+wq:null;
   const shopItems=[],shedItems=[],skip=new Map(),nearRoad=(x,z)=>!!nearestStreet(streets.features,x,z,10);
   for(const b of basic){const st=styleOf(styles.buildings,b,overrides),top=Math.max(...b.walls.map(w=>w.h)),floorH=Math.max(2.8,Math.min(5,top/Math.max(1,st.levels)));
    const ws=detailWalls(b,st.style,!!overrides[b.id],{project,facesStreet:nearRoad});
    if(ws.length){shopItems.push({b,style:st.style,shop:st.shop,colour:st.colour,floorH,walls:ws,weather:previewWeather(st,weatherPreview)});skip.set(b.id,new Set(ws));}
    const h=shedHeight(b,st.style);if(h)shedItems.push({b,h});}
   const skipWall=(b,k)=>skip.get(b.id)?.has(k)??false;
-  // ?weather=0–3：所有老公寓（style 0，含已精修者）斑駁等級暫時改為指定值，只供預覽比較；不寫回資料，未經照片確認。
-  const wq=new URLSearchParams(location.search).get('weather'),weatherPreview=/^[0-3]$/.test(wq??'')?+wq:null;
   // 第 2 階段（逐街精修 P2）：牆面分臨街／側牆／背面，側牆少窗或無窗、背面鐵窗後陽台（依 faceSpec，未精修者為證據 C 示意）。
   const faceOf=classifyWalls(basic,{project,facesStreet:(x,z)=>!!nearestStreet(streets.features,x,z,9)});
   const fb=buildFacadeBatch(basic,styles.buildings,overrides,{skipWall,faceOf,weather:weatherPreview});farMat=createFacadeMaterial(T);const far=new T.Mesh(facadeGeometry(T,fb,toLocal,ground,linearColors),farMat);far.castShadow=false;far.receiveShadow=true;far.name='xinyi facades';scene.add(far);
@@ -573,7 +573,7 @@ function toggleNozzle(){state.nozzle=state.nozzle==='stream'?'fog':'stream';cons
 // ---------- 建物內部作業（訓練示意）：進入起火樓層、破壞進入、煙層、熱顯像、隊員指令、通風排煙、閃燃與回燃徵兆 ----------
 // 室內為依起火立面寬度產生的示意平面（非該建物實際格局）；溫度、煙量、含氧量與時間皆為遊戲化示意。
 const indoor=createInterior({createPerson:actionKit.createPerson});
-indoor.hint=t=>flashHint(t);
+indoor.hint=t=>flashHint(t);indoor.onHoseOut=t=>showNotice(t,7000);
 indoor.onExit=()=>exitBuilding();
 indoor.onForcedExit=()=>exitBuilding(true);
 indoor.onRescue=v=>rescueIndoor(v);
@@ -607,7 +607,8 @@ function setupIndoor(site,closed=Math.random()<.35){const F=site.floor,floors=bu
  if(mission){mission.lowerPlanned=F>=2&&Math.random()<LOWER.chance;mission.lowerTimer=0;}
  const fp=indoor.levels.get(F)?.plan;return {closed,floors,layout:layout?'roomform':'generic',fireRoom:fp?.spaces.find(x=>x.id===fp.fire.space)?.name,victims:Object.values(byFloor).reduce((a,b)=>a+b,0),events:[],entries:[],rescued:[],items:{...state.items},windowHit:0};}
 // 裝備（示意，最多 4 項）：在消防車旁按 U 選擇。
-state.items={halligan:true,tic:true};state.supportTeams=2;
+// 預設裝備含水帶背包：高樓室內進攻多由起火層下一層送水口接水（車上水線通常拉不到 3 樓以上）。
+state.items={halligan:true,tic:true,pack:true};state.supportTeams=2;
 function openEquip(){if(!mission){flashHint('裝備選擇用於任務中（按 T 派遣）');return;}if(state.mode!=='walk'||!nearTruck()){flashHint('走到消防車旁按 U 選擇攜帶裝備');return;}
  $('equipList').innerHTML=Object.entries(EQUIPMENT).map(([k,v])=>`<label><input type="checkbox" value="${k}"${state.items[k]?' checked':''}> <b>${v.label}</b><small>${v.note}</small></label>`).join('');
  const sync=()=>{const n=$('equipList').querySelectorAll('input:checked').length;for(const c of $('equipList').querySelectorAll('input'))c.disabled=!c.checked&&n>=CARRY_LIMIT;$('equipCount').textContent=`${n}／${CARRY_LIMIT}`;};
@@ -635,7 +636,7 @@ function rescueIndoor(v){const m=mission;if(!m)return;const tx=-m.site.nz,tz=m.s
  const p={id:v.id,floor:v.floor,sex:v.sex,condition:v.condition??'unconscious',vitals:v.vitals,weight:v.weight,figure,state:m.mci?'waiting':'rescued',triage:null,indoor:true,rescuedAt:m.elapsed,hospital:null};
  m.indoor.rescued.push(p);if(m.mci)m.mci.patients.push(p);showNotice(`室內受困者 ${v.id} 已由隊員搬出交接（入口外），請檢傷`,4000);renderIndoorLine();}
 function interiorKey(k){if(k==='e')indoor.interact();else if(k==='x')indoor.ajar();else if(k==='f')indoor.useItem(true);else if(k==='c'){const c=indoor.toggleCrouch();flashHint(c?'蹲低前進（視線在煙層下、熱暴露較低）':'站立');}
- else if(k==='i'){const on=indoor.toggleThermal();$('thermal').hidden=!on;}else if(k==='v')toggleNozzle();else if('123456'.includes(k)&&k.length===1)indoor.command(+k);}
+ else if(k==='i'){const on=indoor.toggleThermal();$('thermal').hidden=!on;}else if(k==='v')toggleNozzle();else if(k==='g')indoor.dropHose();else if('123456'.includes(k)&&k.length===1)indoor.command(+k);}
 for(const b of document.querySelectorAll('#indoorPanel [data-k]')){if(b.dataset.k==='f'){b.addEventListener('pointerdown',()=>{state.keys.add('f');interiorKey('f');});const up=()=>state.keys.delete('f');b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);}else b.onclick=()=>interiorKey(b.dataset.k);}
 function renderIndoorLine(){const m=mission;$('indoorLine').hidden=!m?.indoor;if(!m?.indoor)return;const left=indoor.victims().filter(v=>v.state!=='rescued').length;
  $('indoorLine').textContent=`室內（1–${m.indoor.floors.at(-1)} 樓・${m.indoor.layout==='roomform'?'高樓住宅標準層・起火'+m.indoor.fireRoom:'示意平面'}）：`+(m.indoor.closed&&indoor.fireWindow()?.state==='closed'?'起火房間窗戶未破（通風受限）・':'')+`受困者已救出 ${m.indoor.rescued.length}／${m.indoor.victims}`+(left?'（尚有人在室內）':'')+`・裝備：${Object.keys(state.items).map(k=>EQUIPMENT[k].label.split('（')[0]).join('、')||'無'}（U）`;}
