@@ -12,6 +12,9 @@ if(!name){console.error('usage: node scripts/street-shotlist.mjs <路名> [maxDi
 const maxDist=+maxArg||40;
 const streets=read('streets-xinyi.json'),district=read('district-xinyi.json'),styles=read('building-styles-xinyi.json').buildings;
 const ov=read('building-overrides-xinyi.json'),done=new Set(ov.streets.flatMap(s=>s.buildings.flatMap(b=>b.ids)));
+// 已處理過的也排除：精修紀錄 skipped 欄列出的量體（附理由）、補建取代的 replaces、地標專屬模型的 officialIds。
+for(const st of ov.streets){for(const m of String(st.skipped??'').matchAll(/\b\d{6}\b/g))done.add(+m[0]);for(const b of st.buildings)for(const id of b.replaces??[])done.add(id);}
+for(const f of fs.readdirSync(new URL('../dist/assets/',import.meta.url)).filter(f=>/-anchor\.json$/.test(f)))for(const id of read(f).officialIds??[])done.add(id);
 const LON=100850,LAT=110574,O=[121.5654,25.0338],P=([lon,lat])=>[(lon-O[0])*LON,(lat-O[1])*LAT],U=([x,y])=>[O[0]+x/LON,O[1]+y/LAT];
 const road=streets.features.filter(f=>f.kind==='road'&&f.tags.name===name).flatMap(f=>f.paths).map(p=>p.map(P));
 if(!road.length){console.error('no road named '+name);process.exit(1);}
