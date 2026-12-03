@@ -96,13 +96,13 @@ export function buildShopfronts(buildings,features,ground,{exclude=new Set(),rad
 }
 
 // 補植行道樹（示意，非實際樹位）：沿 OSM 人行道每 10 m，避開路口、既有路燈／樹、建物內部。
-export function buildStreetTrees(features,ground,colliders,{avoid=[],spacing=10}={}){
+export function buildStreetTrees(features,ground,colliders,{avoid=[],spacing=10,accept=()=>true}={}){
  const junctions=findJunctions(features),trees=[];
  for(const f of features){if(f.kind!=='sidewalk'||!(f.width>=1.5))continue;
   for(const path of f.paths){const {pts,along,length}=localPath(path,1);
    for(let d=spacing/2;d<length-2;d+=spacing){const i=along.findIndex(a=>a>=d),[x,z]=pts[i];
     if(junctions.some(j=>Math.hypot(j.x-x,j.z-z)<j.r+4))continue;if(avoid.some(([ox,oz])=>Math.hypot(ox-x,oz-z)<4))continue;if(colliders.resolve(x,z,1.2).hit)continue;
-    trees.push([x,ground.at(x,z),z,1+((i*7)%5)/10]);}}}
+    if(!accept(x,z))continue;trees.push([x,ground.at(x,z),z,1+((i*7)%5)/10]);}}}
  return trees;
 }
 
@@ -148,7 +148,7 @@ function vehicleKit(kind){
  throw Error('Unknown traffic vehicle: '+kind);
 }
 
-export function createStreetLife(scene,{features,buildings,ground,colliders,fixtures,exclude,spawn,markings=true,busFeatures=features}){
+export function createStreetLife(scene,{features,buildings,ground,colliders,fixtures,exclude,spawn,markings=true,busFeatures=features,treeFilter=()=>true}){
  const life={groups:{},night:0};
  // 標線
  {const m=markings?buildLaneMarkings(features,ground):{groups:{},lines:0},g=new T.Group();for(const [color,arr] of Object.entries(m.groups)){if(!arr.index.length)continue;const mesh=new T.Mesh(geom(arr.position,arr.index),new T.MeshStandardMaterial({color:color==='white'?'#ecebe4':'#e3b23c',roughness:.7,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5}));mesh.receiveShadow=true;g.add(mesh);}scene.add(g);life.groups.markings=g;life.markingStats=m;}
@@ -160,7 +160,7 @@ export function createStreetLife(scene,{features,buildings,ground,colliders,fixt
   const aw=new T.Mesh(geom(s.awning.position,s.awning.index,{color:[s.awning.color,3]}),new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide}));aw.castShadow=true;g.add(aw);
   scene.add(g);life.groups.shops=g;life.shopStats=s.shops;life.shopMats=[glassMat,signMat];}
  // 補植行道樹
- {const avoid=[...fixtures.lamps,...fixtures.trees].map(f=>project(f.lon,f.lat)),trees=buildStreetTrees(features,ground,colliders,{avoid}),g=new T.Group(),d=new T.Object3D();
+ {const avoid=[...fixtures.lamps,...fixtures.trees].map(f=>project(f.lon,f.lat)),trees=buildStreetTrees(features,ground,colliders,{avoid,accept:treeFilter}),g=new T.Group(),d=new T.Object3D();
   const trunk=new T.InstancedMesh(new T.CylinderGeometry(.14,.2,2.6,7).translate(0,1.3,0),new T.MeshStandardMaterial({color:'#5d4a38'}),trees.length),crown=new T.InstancedMesh(new T.IcosahedronGeometry(1.9,1).translate(0,3.9,0),new T.MeshStandardMaterial({color:'#3f6f3a',roughness:.9,flatShading:true}),trees.length);
   trees.forEach(([x,y,z,s],i)=>{d.position.set(x,y,z);d.scale.set(s,s,s);d.rotation.set(0,i,0);d.updateMatrix();trunk.setMatrixAt(i,d.matrix);crown.setMatrixAt(i,d.matrix);crown.setColorAt(i,new T.Color().setHSL(.28+((i*37)%10)/120,.45,.26+((i*13)%7)/60));});
   trunk.castShadow=crown.castShadow=true;g.add(trunk,crown);scene.add(g);life.groups.trees=g;life.treeCount=trees.length;}

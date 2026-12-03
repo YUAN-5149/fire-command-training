@@ -1,4 +1,5 @@
-import {createMappedStreetSurfaces} from './xinyi-songzhi-street.js?v=songren-20261203';
+import {createMappedStreetSurfaces} from './xinyi-songzhi-street.js?v=alignment-20261203';
+import {createSongrenAlignment} from './xinyi-songren-alignment.js?v=alignment-20261203';
 import {roadReviewSites} from './xinyi-road-review.js?v=songren-20261203';
 import {createEocSidewalks} from './xinyi-eoc-sidewalks.js?v=hedge-20261202';
 import {createShortGrass,createLawnGrass,installGrassShaderFallback} from './xinyi-short-grass.js?v=lawn-tiles-20261104';
@@ -23,7 +24,7 @@ import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {createActionScene} from './action-scene.js?v=runtime-20261023';
 import {rigWheels} from './wheel-rig.js?v=s25';
-import {createStreetLife,TIME_PRESETS,createSky,litWindows} from './xinyi-street-life.js?v=bus-20261023';
+import {createStreetLife,TIME_PRESETS,createSky,litWindows} from './xinyi-street-life.js?v=alignment-20261203';
 import {buildRouteGraph,findRoute,roadLabels} from './xinyi-street-nav.js?v=s25';
 import {createBigMap} from './xinyi-street-map.js?v=roads-20261023';
 import {createAudio} from './xinyi-street-audio.js?v=s25';
@@ -237,7 +238,11 @@ const truck={root:new T.Group(),model:null,x:0,z:0,heading:0,v:0,steer:0,beacons
 // 街道生活層（示意）：排除已有照片／樣板研究的量體（微風南山、ATT 相鄰外牆、第一批信義建物候選）。
 step('建立車流、行人與店面');
 const exclude=new Set([357399,265936,266115,266138,...zhuangjingIds]);(function collect(o){if(Array.isArray(o))o.forEach(collect);else if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){if(k==='officialVolumeCandidates'&&Array.isArray(v))v.forEach(id=>exclude.add(+id));else collect(v);}})(firstBatch);
-const life=createStreetLife(scene,{features:streets.features,buildings:district.buildings,ground,colliders,fixtures,exclude,spawn,markings:!laneData,busFeatures:navigationFeatures});
+const songrenAlignment=createSongrenAlignment({T,scene,laneMesh,laneData,features:navigationFeatures,ground,trees:furniture?.trees??[]});
+$('songrenAlignment').disabled=!songrenAlignment;$('songrenAlignment').checked=!!songrenAlignment;
+$('songrenAlignment').onchange=()=>songrenAlignment?.setVisible($('songrenAlignment').checked);
+$('songrenAlignmentStatus').textContent=songrenAlignment?'松仁路158號附近約60公尺：照片核對雙黃線及兩側各兩條一般車道，保留原圖資樹位，移除本段示意補植。標線、外側停靠帶及樹穴尺寸待量測；樹列與路緣精確對位待核對。':'未取得完整校正資料，保留原標線。';
+const life=createStreetLife(scene,{features:streets.features,buildings:district.buildings,ground,colliders,fixtures,exclude,spawn,markings:!laneData,busFeatures:navigationFeatures,treeFilter:songrenAlignment?.allowSupplemental});
 // Only hide old crowns after both geometry and textures loaded successfully.
 shortGrassReady=true;if(eocRoot)setupShortGrass();
 // 逐街精修所見草坪（照片確認為草坪的綠地）長短草，與 EOC 短草同一套 GrassLayer
@@ -1094,7 +1099,7 @@ const syncTime=bindSeg('timeSeg',()=>state.time,v=>{applyTime(v);quality.apply()
 $('showFps').checked=settings.showFps;$('fps').hidden=!settings.showFps;$('showFps').onchange=()=>{settings.showFps=$('showFps').checked;$('fps').hidden=!settings.showFps;saveSettings();};
 $('sens').value=settings.sens;$('sensValue').textContent=(+settings.sens).toFixed(1)+'×';$('sens').oninput=()=>{settings.sens=+$('sens').value;$('sensValue').textContent=settings.sens.toFixed(1)+'×';saveSettings();};
 $('invertY').checked=settings.invertY;$('invertY').onchange=()=>{settings.invertY=$('invertY').checked;saveSettings();};
-function setLifeVisible(group,visible){life.groups[group].visible=group==='trees'&&treeForest?false:visible;if(group==='trees'){forestVisible=visible;treeForest?.setVisible(visible);}if(group==='markings'&&laneMesh)for(const m of laneMesh.children)if(m.userData.inferredPaint)m.visible=visible;}
+function setLifeVisible(group,visible){life.groups[group].visible=group==='trees'&&treeForest?false:visible;if(group==='trees'){forestVisible=visible;treeForest?.setVisible(visible);}if(group==='markings'&&laneMesh)for(const m of laneMesh.children)if(m.userData.inferredPaint)m.visible=visible;if(group==='markings')songrenAlignment?.setMarkingsVisible(visible);}
 for(const [id,group] of [['lifeTraffic','traffic'],['lifePeople','people'],['lifeShops','shops'],['lifeMarkings','markings'],['lifeTrees','trees']]){const box=$(id);box.checked=settings.life[group];setLifeVisible(group,box.checked);box.onchange=()=>{setLifeVisible(group,box.checked);settings.life[group]=box.checked;saveSettings();};}
 $('roadReviewSelect').replaceChildren(...roadViews.map((s,i)=>new Option(s.name,String(i))));$('roadReviewButton').disabled=!roadViews.length;$('roadNext').disabled=!roadViews.length;
 $('roadFacing').onchange=()=>{if(!roadReview)reviewRoads();else setPaused(false);};refreshRoadFacing();
