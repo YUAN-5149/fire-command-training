@@ -48,7 +48,7 @@ import {unproject} from './xinyi-street-world.js?v=roads-20261202';
 import {buildDistrictBatch} from './geo-district.js';
 import {addLanesToScene} from './xinyi-lanes.js?v=roads-20261202';
 import {addFurnitureToScene} from './xinyi-furniture.js?v=roads-20261202';
-import {buildFacadeBatch,createFacadeMaterial,facadeGeometry,facadeProps,addFacadeProps,overrideIndex,applyFills,styleOf,classifyWalls,previewWeather} from './xinyi-facades.js?v=11';
+import {buildFacadeBatch,createFacadeMaterial,facadeGeometry,facadeProps,addFacadeProps,overrideIndex,applyFills,styleOf,classifyWalls,previewWeather} from './xinyi-facades.js?v=12';
 import {detailWalls,shedHeight,facadeCells,buildRoofSheds,addShophouses} from './xinyi-shophouse.js?v=11';
 import {kitPlacements,createFacadeKits} from './facade-kits.js?v=4';
 import {loadLandmarks,isLandmarkVolume,localToLonLat,footprintBuilding,addLandmarksToThree} from './landmarks-real.js?v=2';
@@ -106,7 +106,7 @@ const ground=buildHeightField(district.buildings,district.bbox);
 ground.at=stationSurface(ground,project,landmarks.find(a=>a.key==='hq'));
 const walkSurface=createWalkSurface(ground);
 const colliders=buildColliders(stationCollisionBuildings(district.buildings,landmarks.find(a=>a.key==='hq')),ground);
-let detailMats,farMat,facadeSigns=null,shophouse=null,facadePlants=null;
+let detailMats,farMat,facadeSigns=null,shophouse=null,facadePlants=null,facadeStage3=[];
 // 建物：精修範圍（中心約 250 m）用 buildXinyiDetail，其餘用 buildDistrictBatch，與 GIS 頁預設相同。
 // 被精細地標取代的官方量體保留作地面高程與碰撞，畫面改用精細模型（landmarks-real.js）。
 // 逐街精修（building-overrides-xinyi.json）：有精修資料的量體一律用逐棟立面，即使位於中心精修範圍內。
@@ -127,7 +127,7 @@ let detailMats,farMat,facadeSigns=null,shophouse=null,facadePlants=null;
   // 第 2 階段（逐街精修 P2）：牆面分臨街／側牆／背面，側牆少窗或無窗、背面鐵窗後陽台（依 faceSpec，未精修者為證據 C 示意）。
   const faceOf=classifyWalls(basic,{project,facesStreet:(x,z)=>!!nearestStreet(streets.features,x,z,9)});
   const fb=buildFacadeBatch(basic,styles.buildings,overrides,{skipWall,faceOf,weather:weatherPreview});farMat=createFacadeMaterial(T);const far=new T.Mesh(facadeGeometry(T,fb,toLocal,ground,linearColors),farMat);far.castShadow=false;far.receiveShadow=true;far.name='xinyi facades';scene.add(far);
-  const fp=addFacadeProps(T,scene,facadeProps(basic,styles.buildings,{project,overrides,skipWall,shed:shedHeight,faceOf,weather:weatherPreview,facesStreet:(x,z)=>!!nearestStreet(streets.features,x,z,9)}));facadeSigns=fp.signMat;facadePlants=fp.group.getObjectByName('facade plant');
+  const fp=addFacadeProps(T,scene,facadeProps(basic,styles.buildings,{project,overrides,skipWall,shed:shedHeight,faceOf,weather:weatherPreview,facesStreet:(x,z)=>!!nearestStreet(streets.features,x,z,9)}));facadeSigns=fp.signMat;facadePlants=fp.group.getObjectByName('facade plant');facadeStage3=['facade hood','facade hsign'].map(n=>fp.group.getObjectByName(n)).filter(Boolean);
   // 精細立面逐格延後建構；每格先放只含精細牆的簡易立面（不含屋頂），精細網格建好後隱藏
   const cells=facadeCells(shopItems,{project});
   for(const c of cells){const bs=c.items.map(it=>({...it.b,roofs:[]}));
@@ -1126,6 +1126,8 @@ $('zebraStatus').textContent='黑白斑馬線：'+zebraCrossings.counts.mapped+'
 $('indoorLayout').value=settings.indoorLayout??'auto';$('indoorLayout').onchange=()=>{settings.indoorLayout=$('indoorLayout').value;saveSettings();};
 $('indoorFire').value=settings.indoorFire??'random';$('indoorFire').onchange=()=>{settings.indoorFire=$('indoorFire').value;saveSettings();};
 $('benchStart').onclick=startBench;$('benchCopy').onclick=()=>{const t=JSON.stringify(bench.last,null,1);navigator.clipboard?.writeText(t).then(()=>flashHint('已複製效能測試結果'),()=>flashHint('無法複製，請手動選取文字'));};
+$('facadeStage3').checked=settings.facadeStage3!==false;const applyStage3=()=>{for(const m of facadeStage3)m.visible=$('facadeStage3').checked;};applyStage3();
+$('facadeStage3').onchange=()=>{settings.facadeStage3=$('facadeStage3').checked;applyStage3();saveSettings();};
 $('facadeFaces').checked=settings.facadeFaces!==false;const applyFaces=()=>{if(farMat?.userData.uFaces)farMat.userData.uFaces.value=$('facadeFaces').checked?1:0;if(facadePlants)facadePlants.visible=$('facadeFaces').checked;};applyFaces();
 $('facadeFaces').onchange=()=>{settings.facadeFaces=$('facadeFaces').checked;applyFaces();saveSettings();};
 $('roadTexture').checked=settings.roadTexture!==false;roadSurface?.setTextures($('roadTexture').checked);

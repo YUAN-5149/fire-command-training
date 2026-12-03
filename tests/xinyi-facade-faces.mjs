@@ -39,4 +39,7 @@ const before=facadeProps(district.buildings,styles,{project}),after=facadeProps(
 assert.ok(after.grille.length<before.grille.length);assert.ok(after.plant.length>200);
 assert.equal(after.sign.length,before.sign.length);assert.equal(after.tank.length,before.tank.length);
 for(const k of Object.keys(after))assert.ok(after[k].length<=30000,k);
+// 第 3 階段：窗戶雨遮只在一般窗格面（不在側牆、背面鐵窗面），二樓橫式招牌只在臨街店面；數量在預算內。
+assert.ok(after.hood.length>5000&&after.hood.length<=30000,'hood '+after.hood.length);assert.ok(after.hsign.length>100,'hsign '+after.hsign.length);
+assert.ok(after.hood.every(p=>p.sy<=.06&&p.sz<=.6));assert.ok(after.hsign.every(p=>p.sy>=.9&&p.sy<=1.4));
 console.log('xinyi-facade-faces: ok',JSON.stringify(c),'grille',before.grille.length,'→',after.grille.length,'plant',after.plant.length);
