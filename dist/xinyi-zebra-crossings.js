@@ -1,5 +1,6 @@
-import {paintStrips} from './xinyi-road-paint.js?v=roads-20261023';
-import {project} from './xinyi-street-world.js?v=garage-20261023';
+import {conformRoadMesh} from './xinyi-road-drape.js?v=roads-20261202';
+import {paintStrips} from './xinyi-road-paint.js?v=roads-20261202';
+import {project} from './xinyi-street-world.js?v=roads-20261202';
 // Crossing paths are mapped positions, not measured paint polygons. Black is a dark road surface,
 // white is the training stripe pattern. Explicitly unmarked, bridge and tunnel crossings are excluded.
 export function buildZebraSurfaces(features,{groundAt=()=>0,projector=project}={}){
@@ -22,7 +23,7 @@ export function addZebraCrossings({T,scene,features,ground}){
  for(const [kind,layer] of Object.entries(data)){
   const group=new T.Group();group.name=kind==='mapped'?'OSM zebra-marked crossings':'Mapped crossing positions; stripe pattern pending';group.userData.ids=layer.ids;
   for(const color of ['black','white']){if(!layer[color].length)continue;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(layer[color],3));g.computeVertexNormals();g.computeBoundingSphere();
-   const m=new T.Mesh(g,new T.MeshStandardMaterial({color:color==='white'?'#faf9f3':'#24272a',roughness:.92,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:color==='white'?-8:-7,polygonOffsetUnits:color==='white'?-8:-7}));m.name='zebra '+color;m.receiveShadow=true;group.add(m);
+   const m=new T.Mesh(g,new T.MeshStandardMaterial({color:color==='white'?'#faf9f3':'#24272a',roughness:.92,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:color==='white'?-8:-7,polygonOffsetUnits:color==='white'?-8:-7}));m.name='zebra '+color;m.receiveShadow=true;conformRoadMesh(T,m,ground);group.add(m);
   }groups[kind]=group;root.add(group);
  }
  scene.add(root);return {root,groups,counts:{mapped:data.mapped.ids.length,review:data.review.ids.length}};

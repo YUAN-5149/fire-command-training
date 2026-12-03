@@ -19,7 +19,9 @@
   <button id="enter" title="E">上車</button>
   <button id="siren" title="Q" hidden>警示燈</button>
   <button id="missionBtn" title="T" class="mission-btn">🔥 任務</button>
+  <button id="roadReviewButton" type="button" disabled aria-pressed="false">道路檢查</button><button id="roadNext" type="button" disabled>下一段道路</button>
   <button id="sidewalkReviewButton" type="button" aria-pressed="false" disabled>近看人行道</button>
+  <button id="sidewalkNext" type="button" disabled>換一段步道</button>
   <button id="grassReviewButton" type="button" aria-pressed="false" disabled>近看短草</button>
   <button id="mapBtn" title="M">地圖</button>
   <button id="reset" title="R">回信義分隊</button>
@@ -50,7 +52,7 @@
  <button id="missionAbort">取消任務</button>
 </aside>
 <div id="indoorPanel" hidden><div id="indoorStatus"></div><p id="crewLine"></p><p id="callLine" hidden></p><p id="indoorHint"></p>
- <div class="indoor-actions"><button data-k="e">開關門窗／撤出（E）</button><button data-k="x">微開門（X）</button><button data-k="f">器材（按住 F）</button><button data-k="c">蹲低（C）</button><button data-k="i">熱顯像（I）</button><button data-k="1">1 跟隨</button><button data-k="2">2 搜索</button><button data-k="3">3 開窗排煙</button><button data-k="4">4 隊員撤離</button><button data-k="5">5 隊員射水</button><button data-k="6">6 掩護射水</button></div>
+ <div class="indoor-actions"><button data-k="e">開關門窗／撤出（E）</button><button data-k="x">微開門（X）</button><button data-k="f">器材（按住 F）</button><button data-k="c">蹲低（C）</button><button data-k="g">放下水線（G）</button><button data-k="i">熱顯像（I）</button><button data-k="1">1 跟隨</button><button data-k="2">2 搜索</button><button data-k="3">3 開窗排煙</button><button data-k="4">4 隊員撤離</button><button data-k="5">5 隊員射水</button><button data-k="6">6 掩護射水</button></div>
  <p class="note">室內為示意平面（非該建物實際格局）；溫度、煙層、含氧量為示意值，閃燃／回燃只依示意門檻呈現徵兆。</p></div>
 <div id="thermal" hidden><div class="thermal-frame"></div><div class="thermal-cross">+</div><div class="thermal-read">熱顯像（示意）<b id="thermalRead">—</b></div></div>
 <div id="squadPanel" hidden role="dialog" aria-label="分隊指揮"><div class="report-card squad-card"><h2>分隊指揮</h2><div id="squadRows"></div><div class="squad-size">每分隊人數：<span class="seg"><button data-squad-size="4">4 人</button><button data-squad-size="5">5 人</button></span><small>（下一次派遣生效；4 人時無分隊長）</small></div><p class="note">每分隊 2 部水箱車，人員為分隊長、小隊長、隊員。出勤準備時間、車速、水量與停車點為示意；自動駕駛只沿路網前進、前方有車或人時停等。室內進攻與搜索由分隊 2 人小組沿樓梯上樓自主執行（中隊長在室外時也會繼續）。</p><div class="report-actions"><button id="squadClose" class="primary">關閉（B／Esc）</button></div></div></div>
@@ -119,6 +121,20 @@
     <h2>街道生活層（示意）</h2>
     <div class="toggles"><label><input type="checkbox" id="lifeTraffic" checked> 汽車、機車與公車</label><label><input type="checkbox" id="lifePeople" checked> 行人</label><label><input type="checkbox" id="lifeShops" checked> 一樓店面招牌</label><label><input type="checkbox" id="lifeMarkings" checked> 推估車道線（含雙黃線）</label><label><input type="checkbox" id="lifeTrees" checked> 樹木（行道樹與應變中心）</label></div>
     <label><input type="checkbox" id="officialPaint" checked> 官方紅黃線與明確標記中線</label>
+    <h2>建物外牆（第 2 階段，示意）</h2>
+    <label><input type="checkbox" id="facadeFaces" checked> 側牆少窗／無窗、背面鐵窗後陽台與盆栽、側背面雨痕</label>
+    <p class="note">依逐街精修標準 P2：牆面分臨街、與鄰棟相貼（側牆）與後巷（背面）。未精修建物依外觀分類套用通則（證據 C，示意，待照片核對）；已精修建物依其 faces 資料。</p>
+    <h2>效能測試</h2>
+    <p class="note">在三個地點各測 12 秒（第 2 階段外牆開、關各一次），量平均與 1% 低值 FPS。請先下車步行；測試中不要操作。結果可複製傳回，用來判斷手機是否需要降低細節。</p>
+    <div class="toggles"><button id="benchStart">開始效能測試（約 40 秒）</button><button id="benchCopy" disabled>複製結果</button></div>
+    <pre id="benchResult" class="note" style="white-space:pre-wrap"></pre>
+    <h2>室內平面（下次派遣生效）</h2>
+    <label>平面<select id="indoorLayout"><option value="auto">自動（6 層以上用高樓住宅）</option><option value="roomform">高樓住宅標準層（ROOMFORM pp4）</option><option value="generic">依立面寬度的示意平面</option></select></label>
+    <label>起火房間（高樓住宅）<select id="indoorFire"><option value="random">隨機</option><option value="living">客廳</option><option value="master">主臥</option></select></label>
+    <p class="note">高樓住宅標準層取自使用者提供的 ROOMFORM pp4 單戶平面（房間、牆與家具位置），左右鏡射接樓梯間與梯廳；大門位置、門鎖、家具高度與溫度變化為示意，不是特定建物平面。</p>
+    <h2>路面（第 1 階段，示意）</h2>
+    <div class="toggles"><label><input type="checkbox" id="roadTexture" checked> 柏油與人行道鋪磚質感</label><label><input type="checkbox" id="motoBoxes" checked> 機車停等區（推估）</label></div>
+    <p id="roadSurfaceStatus" class="note" role="status">載入路面…</p>
     <div class="toggles"><label><input type="checkbox" id="zebraMapped" checked> 黑白斑馬線（OSM 已標記）</label><label><input type="checkbox" id="zebraReview" checked> 其餘穿越道示意（條紋待核對）</label></div>
     <h2>YouBike 公共自行車站</h2>
     <label><input type="checkbox" id="youBike" checked> 顯示 YouBike 地圖站點與已核對配置</label>
@@ -133,8 +149,11 @@
     <p class="note"><a href="https://www.historygis.udd.gov.taipei/urban/?id=B5775BBE" target="_blank" rel="noopener">影像來源：臺北市政府都市發展局</a>。已核對可辨識的影像外框，非現地量測；遮蔽、褪色及模糊位置仍可能漏辨。</p>
     <p id="zebraStatus" class="note" role="status">載入人行穿越道…</p>
     <label>樹木外觀<select id="treeAppearance" disabled><option value="auto">原樹位混合樣式（含六種茂密樹形）</option><option value="dense-dome">茂密圓頂（示意預覽）</option><option value="dense-umbrella">茂密傘冠（示意預覽）</option><option value="dense-column">茂密直立（示意預覽）</option><option value="dense-low">茂密低冠（示意預覽）</option><option value="dense-broad">茂密展冠（示意預覽）</option><option value="dense-rounded">茂密團簇（示意預覽）</option><option value="cherry">櫻花樹（花期示意預覽）</option><option value="terminalia">小葉欖仁（示意預覽）</option><option value="banyan-species">榕樹（示意預覽）</option><option value="taiwan-goldenrain">台灣欒樹（花果示意預覽）</option></select></label>
-    <label><input id="sidewalkAppearance" type="checkbox" checked> EOC 人行道鋪磚試作</label><p class="note">僅既有前方／東側步道；鋪磚外觀與尺寸待核對，可關閉比較。高差、斜坡與導盲磚尚待現況資料。</p>
+    <label>道路檢視位置 <select id="roadReviewSelect"></select></label><p class="note">道路與標線已依共同地形分段貼合。保留原路線、寬度與高程資料；現地尺寸與標線類型仍依原核對狀態。</p>
+    <label>人行道檢視位置 <select id="sidewalkView"><option value="hedge">前方長條綠籬</option><option value="front" selected>消防局前方</option><option value="east">東側連接步道</option><option value="nearby">周邊圖資人行道</option></select></label>
+    <label><input id="sidewalkAppearance" type="checkbox" checked> EOC 人行道鋪磚試作</label><p class="note">既有前方／東側步道與周邊圖資人行道；圖資邊界、鋪磚外觀與尺寸待核對，可關閉比較。高差、斜坡與導盲磚尚待現況資料。</p>
     <label><input id="shortGrass" type="checkbox" checked> EOC 短草試作（6–12公分）</label><button id="shortGrassLocate" type="button">近看北側短草</button><p id="shortGrassStatus" class="note" role="status">等待既有草坪載入…</p><p class="note">草葉方案：<a href="https://github.com/Steve245270533/three-stylized" target="_blank" rel="noopener">three-stylized（MIT）</a>。限北側既有圓形草坪，前方綠籬維持灌木。</p>
+    <label><input id="eocHedges" type="checkbox" checked> EOC 前方枝葉綠籬</label><button id="hedgeLocate" type="button" disabled>近看綠籬</button><p id="eocHedgeStatus" class="note" role="status">等待前方綠籬載入…</p>
     <p id="treeAssetStatus" class="note" role="status">載入十六種樹木外觀與三種灌木…</p>
     <p class="note">樹木模型來源：<a href="https://github.com/dgreenheck/ez-tree" target="_blank" rel="noopener">EZ-Tree（MIT）</a>；樹皮貼圖來自 ambientCG（CC0）。樹位依現有資料，樹形為示意，非現地樹種調查。</p>
     <p id="busStatus" class="note" role="status">載入示意公車…</p>
@@ -152,7 +171,7 @@
     <h2>共通</h2>
     <table class="keys"><tr><td>暫停選單</td><td><kbd>Esc</kbd> 或 <kbd>P</kbd></td></tr><tr><td>消防任務（派遣火警）</td><td><kbd>T</kbd></td></tr><tr><td>佈設／收回水線</td><td><kbd>F</kbd>（停妥後、在消防車旁）</td></tr><tr><td>傷患檢傷與急救處置</td><td><kbd>K</kbd>（在傷患旁 5 m 內；窗口受困者需先救出交接）</td></tr><tr><td>後送管理（大量傷患）</td><td><kbd>J</kbd></td></tr><tr><td>雲梯車：配置／確認車位／升梯出水／收梯</td><td><kbd>L</kbd>（任務中、步行時；站在預定車輛中心位置。有受困者時先以籃架救人）</td></tr><tr><td>出水</td><td>按住 <kbd>Space</kbd>（拿水線時，依鏡頭方向瞄準）</td></tr><tr><td>瞄子：直線水柱／水霧</td><td><kbd>V</kbd></td></tr><tr><td>消防栓供水（拉水帶／連接／拆除）</td><td><kbd>G</kbd>（消防車旁拉出，示意消防栓旁連接）</td></tr><tr><td>全區地圖</td><td><kbd>M</kbd></td></tr><tr><td>切換時段</td><td><kbd>N</kbd></td></tr><tr><td>回信義分隊</td><td><kbd>R</kbd></td></tr><tr><td>操作說明</td><td><kbd>H</kbd></td></tr></table>
     <h2>建物內部（示意平面）</h2>
-    <table class="keys"><tr><td>分隊指揮（3 分隊：待命／外部射水／供水／室內進攻／室內搜索／撤離）</td><td><kbd>B</kbd></td></tr><tr><td>攜帶裝備（最多 4 項）</td><td><kbd>U</kbd>（消防車旁）</td></tr><tr><td>進入建物／撤出</td><td><kbd>E</kbd>（停妥後，黃色入口標示旁；空氣 ≥ 100 bar；撤出在 1 樓樓梯間西側出入口）</td></tr><tr><td>開關門窗</td><td><kbd>E</kbd></td></tr><tr><td>微開門（觀察門後、門縫冷卻）</td><td><kbd>X</kbd>（再按一次全開）</td></tr><tr><td>破門／放排煙機／放照明燈</td><td>按住 <kbd>F</kbd>（上鎖門前／樓梯間門口／任意處）</td></tr><tr><td>蹲低</td><td><kbd>C</kbd></td></tr><tr><td>熱顯像儀</td><td><kbd>I</kbd></td></tr><tr><td>隊員：跟隨／搜索／開窗排煙／撤離／架設水線射水（熱煙高溫時先水霧冷卻）／掩護射水</td><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd></td></tr><tr><td>受困者呼救</td><td>意識清楚者定時喊「救命！」（合成示意聲，左右聲道表示方向）；面板顯示方向與距離，小地圖以「?」標示房間；隔門越多越難聽到。按 2 搜索時隊員先往呼救房間</td></tr><tr><td>上下樓</td><td>走進樓梯間的梯段（右側上行、左側下行）</td></tr><tr><td>連結送水管送水口接水線</td><td>按住 <kbd>F</kbd>（樓梯間紅色箱旁，需攜帶水帶背包）</td></tr><tr><td>出水（直線水柱打火點；水霧朝上冷卻熱煙）</td><td>按住 <kbd>Space</kbd>；<kbd>V</kbd> 切換瞄子；滑鼠拖曳上下看</td></tr></table>
+    <table class="keys"><tr><td>分隊指揮（3 分隊：待命／外部射水／供水／室內進攻／室內搜索／撤離）</td><td><kbd>B</kbd></td></tr><tr><td>攜帶裝備（最多 4 項）</td><td><kbd>U</kbd>（消防車旁）</td></tr><tr><td>進入建物／撤出</td><td><kbd>E</kbd>（停妥後，黃色入口標示旁；空氣 ≥ 100 bar；撤出在 1 樓樓梯間西側出入口）</td></tr><tr><td>開關門窗</td><td><kbd>E</kbd></td></tr><tr><td>微開門（觀察門後、門縫冷卻）</td><td><kbd>X</kbd>（再按一次全開）</td></tr><tr><td>破門／放排煙機／放照明燈</td><td>按住 <kbd>F</kbd>（上鎖門前／樓梯間門口／任意處）</td></tr><tr><td>蹲低</td><td><kbd>C</kbd></td></tr><tr><td>放下水線（水線拉到底時繼續前進；放下後不能射水）</td><td><kbd>G</kbd></td></tr><tr><td>接續隨身水帶（水線剩不到 10 m 時，按住 3 秒加長 20 m；需攜帶「隨身水帶」）</td><td>按住 <kbd>F</kbd></td></tr><tr><td>熱顯像儀</td><td><kbd>I</kbd></td></tr><tr><td>隊員：跟隨／搜索／開窗排煙／撤離／架設水線射水（熱煙高溫時先水霧冷卻）／掩護射水</td><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd></td></tr><tr><td>受困者呼救</td><td>意識清楚者定時喊「救命！」（合成示意聲，左右聲道表示方向）；面板顯示方向與距離，小地圖以「?」標示房間；隔門越多越難聽到。按 2 搜索時隊員先往呼救房間</td></tr><tr><td>上下樓</td><td>走進樓梯間的梯段（右側上行、左側下行）</td></tr><tr><td>連結送水管送水口接水線</td><td>按住 <kbd>F</kbd>（樓梯間紅色箱旁，需攜帶水帶背包）</td></tr><tr><td>出水（直線水柱打火點；水霧朝上冷卻熱煙）</td><td>按住 <kbd>Space</kbd>；<kbd>V</kbd> 切換瞄子；滑鼠拖曳上下看</td></tr></table>
     <p class="note">室內為依起火立面寬度產生的示意平面，不是該建物實際格局；溫度、煙層、含氧量、熱暴露與時間為遊戲化示意，閃燃（上層 600 °C）、滾燃（500 °C）、回燃（含氧低、未燃氣體多、溫度高時開口）皆為示意門檻，不能作為現場判斷依據。</p>
     <h2>遊戲手把</h2>
     <table class="keys"><tr><td>移動／轉向</td><td>左搖桿（按下左搖桿跑步）</td></tr><tr><td>視角</td><td>右搖桿；十字鍵 ←／→ 拉近／拉遠</td></tr><tr><td>上／下車</td><td><kbd>A</kbd>（PS：✕）</td></tr><tr><td>油門／倒車</td><td><kbd>RT</kbd>／<kbd>LT</kbd>（亦可用左搖桿上下）</td></tr><tr><td>煞車</td><td>按住 <kbd>B</kbd>（PS：○）</td></tr><tr><td>警示燈</td><td><kbd>Y</kbd>（PS：△）</td></tr><tr><td>佈設／收回水線</td><td><kbd>X</kbd>（PS：□）；持水線時 <kbd>B</kbd> 切換瞄子</td></tr><tr><td>檢傷（K）／後送管理（J）</td><td><kbd>LB</kbd>（PS：L1）／按下右搖桿</td></tr><tr><td>雲梯車配置／確認／收梯</td><td><kbd>RB</kbd>（PS：R1）</td></tr><tr><td>出水</td><td>按住 <kbd>RT</kbd>（步行持水線時）</td></tr><tr><td>派遣火警／消防栓供水（G）</td><td>十字鍵 ↑／↓（時段改用鍵盤 N 或選單）</td></tr><tr><td>建物內部</td><td><kbd>A</kbd> 門窗／撤出、<kbd>X</kbd> 按住器材、<kbd>RB</kbd> 微開門、<kbd>Y</kbd> 蹲低、<kbd>LB</kbd> 熱顯像、十字鍵 ←／→／↑／↓ 隊員跟隨／搜索／開窗／撤離、按下右搖桿隊員射水</td></tr><tr><td>地圖／暫停選單</td><td><kbd>Back</kbd>（View）／<kbd>Start</kbd>（Menu）；<kbd>B</kbd> 關閉</td></tr></table>
@@ -186,6 +205,6 @@ addEventListener('error',function(e){fail(e.message||'檔案無法讀取：'+(e.
 addEventListener('unhandledrejection',function(e){fail(e.reason&&e.reason.message||e.reason);});
 setTimeout(function(){if(!document.getElementById('loading').hidden){var s=document.getElementById('loadStep');s.textContent+='（載入時間較長，手機或網路較慢時可能需要 1 分鐘以上）';}},30000);})();
 </script>
-<script type="module" src="xinyi-street.js?v=s69-rescue-20261116"></script>
+ <script type="module" src="xinyi-street.js?v=s78-trucks-roads-20261203"></script>
 </body>
 </html>

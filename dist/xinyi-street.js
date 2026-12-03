@@ -1,15 +1,17 @@
-import {createEocSidewalks} from './xinyi-eoc-sidewalks.js?v=wheel-ground-20261028';
+import {roadReviewSites} from './xinyi-road-review.js?v=roads-20261202';
+import {createEocSidewalks} from './xinyi-eoc-sidewalks.js?v=hedge-20261202';
 import {createShortGrass,createLawnGrass,installGrassShaderFallback} from './xinyi-short-grass.js?v=lawn-tiles-20261104';
-import {loadTreeAssets,createRealisticTrees} from './xinyi-realistic-trees.js?v=hedges2-20261027';
+import {loadTreeAssets,createRealisticTrees} from './xinyi-realistic-trees.js?v=hedge-20261202';
 import {treeInstances} from './xinyi-trees.js?v=5';
 import {applyEocFrontage,reviewEocGreen} from './xinyi-eoc-frontage.js?v=photo-20261027';
 import {createWalkSurface,placeCharacterFeet} from './xinyi-walk-surface.js?v=ground-20261023';
 import {MINI_ZOOM_LEVELS,miniZoom,stepMiniZoom,miniMapMetrics} from './xinyi-minimap.js?v=minimap-20261023';
 import {addYouBikeStations} from './xinyi-youbike.js?v=wheel-ground-20261028';
 import {createFrameBudget,createFrameWindow} from './xinyi-performance.js?v=runtime-20261023';
-import {addYellowBoxes} from './xinyi-yellow-boxes.js?v=yellowbox-20261023';
-import {addZebraCrossings} from './xinyi-zebra-crossings.js?v=zebra-20261023';
-import {addRoadPaint,explicitDivider,outerGroundGeometry} from './xinyi-road-paint.js?v=roads-20261023';
+import {addYellowBoxes} from './xinyi-yellow-boxes.js?v=roads-20261202';
+import {addZebraCrossings} from './xinyi-zebra-crossings.js?v=roads-20261202';
+import {addRoadSurface} from './xinyi-road-surface.js?v=roads-20261202';
+import {addRoadPaint,explicitDivider,outerGroundGeometry,paintStrips} from './xinyi-road-paint.js?v=roads-20261202';
 import {addZhuangjingStation} from './zhuangjing-station.js?v=zhuangjing-20261023';
 import {createWalkMotion,smoothHeading} from './character-motion.js?v=cadence-20261023';
 import {createStationCrew} from './xinyi-station-crew.js?v=cadence-20261023';
@@ -37,22 +39,24 @@ import {createSmokeTruck,SMOKE_TRUCK} from './xinyi-street-smoke-truck.js?v=smok
 import {loadSmokeTruck} from './imported-smoke-truck.js?v=smoke-20261116';
 import {createRescueTruck,RESCUE_TRUCK} from './xinyi-street-rescue-truck.js?v=rescue-20261116';
 import {loadRescueTruck} from './imported-rescue-truck.js?v=rescue-20261116';
-import {createInterior} from './xinyi-street-interior.js?v=s25';
-import {INTERIOR,EXPOSURE,EQUIPMENT,CARRY_LIMIT,hoseRemaining,layerHeight,buildingFloors} from './xinyi-street-interior-rules.js?v=s25';
+import {createInterior} from './xinyi-street-interior.js?v=rolls-20261202';
+import {INTERIOR,EXPOSURE,EQUIPMENT,CARRY_LIMIT,hoseRemaining,layerHeight,buildingFloors} from './xinyi-street-interior-rules.js?v=rolls-20261202';
 import {createGisLayer,writeBack} from './xinyi-street-gis.js?v=s25';
 import {storeKey} from './deployment-store.js?v=s25';
-import {unproject} from './xinyi-street-world.js?v=garage-20261023';
+import {unproject} from './xinyi-street-world.js?v=roads-20261202';
 import {buildDistrictBatch} from './geo-district.js';
-import {addLanesToScene} from './xinyi-lanes.js?v=roads-20261023';
-import {addFurnitureToScene} from './xinyi-furniture.js?v=7';
-import {buildFacadeBatch,createFacadeMaterial,facadeGeometry,facadeProps,addFacadeProps,overrideIndex,applyFills,styleOf} from './xinyi-facades.js?v=9';
-import {detailWalls,shedHeight,facadeCells,buildRoofSheds,addShophouses} from './xinyi-shophouse.js?v=10';
+import {addLanesToScene} from './xinyi-lanes.js?v=roads-20261202';
+import {addFurnitureToScene} from './xinyi-furniture.js?v=roads-20261202';
+import {buildFacadeBatch,createFacadeMaterial,facadeGeometry,facadeProps,addFacadeProps,overrideIndex,applyFills,styleOf,classifyWalls,previewWeather} from './xinyi-facades.js?v=11';
+import {detailWalls,shedHeight,facadeCells,buildRoofSheds,addShophouses} from './xinyi-shophouse.js?v=11';
 import {kitPlacements,createFacadeKits} from './facade-kits.js?v=4';
 import {loadLandmarks,isLandmarkVolume,localToLonLat,footprintBuilding,addLandmarksToThree} from './landmarks-real.js?v=2';
 import {drapeSite,enhanceEoc} from './eoc-detail.js?v=rules-20261027';
 import {focusedBuilding,buildXinyiDetail,createDetailMaterials,inFocus} from './geo-xinyi-detail.js?v=70';
 import {buildStreetDetail,createStreetMaterials} from './geo-street-detail.js';
-import {project,buildHeightField,toLocal,linearColors,buildColliders,buildStreetBase,nearestStreet,spawnPoint} from './xinyi-street-world.js?v=garage-20261023';
+import {project,buildHeightField,toLocal,linearColors,buildColliders,buildStreetBase,nearestStreet,spawnPoint} from './xinyi-street-world.js?v=roads-20261202';
+// 高樓住宅標準層平面（ROOMFORM pp4）：模組一開始就載入，派遣時才不會因其他大型資源排隊而尚未就緒。
+let unitLayout=null;fetch('assets/roomform-pp4-floor.json?v=roomform-20261117').then(r=>r.ok?r.json():null).then(d=>{unitLayout=d;}).catch(()=>{});
 
 const $=id=>document.getElementById(id),step=t=>{$('loadStep').textContent=t;};
 // 手機（觸控）：版面另套 body.touch（移植自 main 的手機版面），提示文字的鍵盤按鍵改成畫面按鈕名稱。
@@ -101,7 +105,7 @@ const ground=buildHeightField(district.buildings,district.bbox);
 ground.at=stationSurface(ground,project,landmarks.find(a=>a.key==='hq'));
 const walkSurface=createWalkSurface(ground);
 const colliders=buildColliders(stationCollisionBuildings(district.buildings,landmarks.find(a=>a.key==='hq')),ground);
-let detailMats,farMat,facadeSigns=null,shophouse=null;
+let detailMats,farMat,facadeSigns=null,shophouse=null,facadePlants=null;
 // 建物：精修範圍（中心約 250 m）用 buildXinyiDetail，其餘用 buildDistrictBatch，與 GIS 頁預設相同。
 // 被精細地標取代的官方量體保留作地面高程與碰撞，畫面改用精細模型（landmarks-real.js）。
 // 逐街精修（building-overrides-xinyi.json）：有精修資料的量體一律用逐棟立面，即使位於中心精修範圍內。
@@ -111,18 +115,22 @@ let detailMats,farMat,facadeSigns=null,shophouse=null;
  const styles=legacyFacades?null:await fetch('assets/building-styles-xinyi.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null);
  if(styles){
   // 臺北街屋精細立面（逐街精修老公寓／住宅大樓的臨街牆）與老公寓屋頂鐵皮加蓋（xinyi-shophouse.js）
+  // ?weather=0–3：所有老公寓（style 0，含已精修者）斑駁等級暫時改為指定值，只供預覽比較；不寫回資料，未經照片確認。
+  const wq=new URLSearchParams(location.search).get('weather'),weatherPreview=/^[0-3]$/.test(wq??'')?+wq:null;
   const shopItems=[],shedItems=[],skip=new Map(),nearRoad=(x,z)=>!!nearestStreet(streets.features,x,z,10);
   for(const b of basic){const st=styleOf(styles.buildings,b,overrides),top=Math.max(...b.walls.map(w=>w.h)),floorH=Math.max(2.8,Math.min(5,top/Math.max(1,st.levels)));
    const ws=detailWalls(b,st.style,!!overrides[b.id],{project,facesStreet:nearRoad});
-   if(ws.length){shopItems.push({b,style:st.style,shop:st.shop,colour:st.colour,floorH,walls:ws});skip.set(b.id,new Set(ws));}
+   if(ws.length){shopItems.push({b,style:st.style,shop:st.shop,colour:st.colour,floorH,walls:ws,weather:previewWeather(st,weatherPreview)});skip.set(b.id,new Set(ws));}
    const h=shedHeight(b,st.style);if(h)shedItems.push({b,h});}
   const skipWall=(b,k)=>skip.get(b.id)?.has(k)??false;
-  const fb=buildFacadeBatch(basic,styles.buildings,overrides,{skipWall});farMat=createFacadeMaterial(T);const far=new T.Mesh(facadeGeometry(T,fb,toLocal,ground,linearColors),farMat);far.castShadow=false;far.receiveShadow=true;far.name='xinyi facades';scene.add(far);
-  facadeSigns=addFacadeProps(T,scene,facadeProps(basic,styles.buildings,{project,overrides,skipWall,shed:shedHeight,facesStreet:(x,z)=>!!nearestStreet(streets.features,x,z,9)})).signMat;
+  // 第 2 階段（逐街精修 P2）：牆面分臨街／側牆／背面，側牆少窗或無窗、背面鐵窗後陽台（依 faceSpec，未精修者為證據 C 示意）。
+  const faceOf=classifyWalls(basic,{project,facesStreet:(x,z)=>!!nearestStreet(streets.features,x,z,9)});
+  const fb=buildFacadeBatch(basic,styles.buildings,overrides,{skipWall,faceOf,weather:weatherPreview});farMat=createFacadeMaterial(T);const far=new T.Mesh(facadeGeometry(T,fb,toLocal,ground,linearColors),farMat);far.castShadow=false;far.receiveShadow=true;far.name='xinyi facades';scene.add(far);
+  const fp=addFacadeProps(T,scene,facadeProps(basic,styles.buildings,{project,overrides,skipWall,shed:shedHeight,faceOf,weather:weatherPreview,facesStreet:(x,z)=>!!nearestStreet(streets.features,x,z,9)}));facadeSigns=fp.signMat;facadePlants=fp.group.getObjectByName('facade plant');
   // 精細立面逐格延後建構；每格先放只含精細牆的簡易立面（不含屋頂），精細網格建好後隱藏
   const cells=facadeCells(shopItems,{project});
   for(const c of cells){const bs=c.items.map(it=>({...it.b,roofs:[]}));
-   const g=buildFacadeBatch(bs,styles.buildings,overrides,{skipWall:(b,k)=>!skipWall(b,k)});
+   const g=buildFacadeBatch(bs,styles.buildings,overrides,{skipWall:(b,k)=>!skipWall(b,k),faceOf,weather:weatherPreview});
    c.proxy=new T.Mesh(facadeGeometry(T,g,toLocal,ground,linearColors),farMat);c.proxy.castShadow=false;c.proxy.receiveShadow=true;c.proxy.name='street facade proxy '+c.key;scene.add(c.proxy);}
   shophouse=addShophouses({T,scene,cells,roofs:buildRoofSheds(shedItems,{project}),project});
   // 老舊立面外掛構件（冷氣室外機、排水管、電錶箱；blender/build_weathered_parts.py 由 BuildingGeneratorThreeJS 組件包取出，CC BY 4.0 uday），背景載入
@@ -134,15 +142,18 @@ let detailMats,farMat,facadeSigns=null,shophouse=null;
  const detail=buildXinyiDetail(refined,{arcade:false,attStudy:false});detailMats=createDetailMaterials(GisMaterial);litWindows(detailMats.glass);scene.add(mesh(toLocal(detail.position,ground),{color:detail.color,uv:detail.uv,groups:detail.groups,materials:detailMats}));
 }
 // 應變中心：場地（停車場、廣場、樹與車）貼合地形，補上原模型檢視頁的表面質感與夜間亮窗、停機坪邊燈。
+const roadViews=roadReviewSites(navigationFeatures,ground);let roadReview=false;
 let sidewalks=null,sidewalkReview=false,sidewalkReady=false;
 let lawnGrass=null,shortGrass=null,shortGrassReady=false,grassReview=false,grassReviewUiReady=false;let eocDetail=null,eocRoot=null,youBike=null,treeForest=null,forestVisible=true,forestQuality='medium';
 installGrassShaderFallback(renderer,()=>shortGrass,()=>{lawnGrass?.setVisible(false);$('shortGrassStatus').textContent='動態材質不相容，已切換可見的靜態短草；可按「近看短草」查看。';});
-function reviewShortGrass(){if(!shortGrass){showNotice('短草尚未載入，請稍候或查看設定中的載入狀態。',6000);return;}if(!grassReview&&state.mode==='interior'){showNotice('請先離開建物，再近看短草。',6000);return;}if(!grassReview&&state.mode==='drive'&&Math.abs(truck.v)>1.5){showNotice('請先停車，再近看短草。',6000);return;}if(sidewalkReview)reviewSidewalks();grassReview=!grassReview;state.keys.clear();$('shortGrass').checked=true;shortGrass.setVisible(true);$('grassReviewButton').textContent=grassReview?'返回人物視角':'近看短草';$('grassReviewButton').setAttribute('aria-pressed',String(grassReview));setPaused(false);showNotice(grassReview?'正在近看 EOC 北側短草（6–12公分）；人物位置保持原地。按「返回人物視角」結束。':'已返回人物視角。',8000);}
-function reviewSidewalks(){if(!sidewalks)return;if(!sidewalkReview&&(state.mode==='interior'||state.mode==='drive'&&Math.abs(truck.v)>1.5)){showNotice('請先離開建物或停車，再近看鋪面。',6000);return;}if(grassReview)reviewShortGrass();sidewalkReview=!sidewalkReview;if(sidewalkReview){$('sidewalkAppearance').checked=true;sidewalks.setVisible(true);}state.keys.clear();$('sidewalkReviewButton').textContent=sidewalkReview?'返回人物視角':'近看人行道';$('sidewalkReviewButton').setAttribute('aria-pressed',String(sidewalkReview));setPaused(false);showNotice(sidewalkReview?'EOC 人行道鋪磚試作；磚型、尺寸與高差待核對。人物留在原地。':'已返回人物視角。',8000);}
-function setupSidewalks(){if(sidewalks||!eocRoot||!sidewalkReady)return;try{sidewalks=createEocSidewalks({scene,root:eocRoot,features:[...navigationFeatures,...streets.features],laneData});if(sidewalks){sidewalks.setVisible($('sidewalkAppearance').checked);$('sidewalkReviewButton').disabled=false;if(grassReviewUiReady&&new URLSearchParams(location.search).get('review')==='sidewalk')reviewSidewalks();}}catch(e){console.warn('Sidewalk appearance unavailable; existing paving retained',e);}}
+function reviewRoads(){if(!roadViews.length)return;if(!roadReview&&(state.mode==='interior'||state.mode==='drive'&&Math.abs(truck.v)>1.5)){showNotice('請先離開建物或停車，再查看道路。',5000);return;}if(!roadReview){if(sidewalkReview)reviewSidewalks();if(grassReview)reviewShortGrass();}roadReview=!roadReview;state.keys.clear();$('roadReviewButton').textContent=roadReview?'返回人物視角':'道路檢查';$('roadReviewButton').setAttribute('aria-pressed',String(roadReview));setPaused(false);showNotice(roadReview?'正在查看：'+roadViews[Number($('roadReviewSelect').value)||0].name+'；人物保持原位。':'已返回人物視角。',5000);}
+function reviewShortGrass(){if(!shortGrass){showNotice('短草尚未載入，請稍候或查看設定中的載入狀態。',6000);return;}if(!grassReview&&state.mode==='interior'){showNotice('請先離開建物，再近看短草。',6000);return;}if(!grassReview&&state.mode==='drive'&&Math.abs(truck.v)>1.5){showNotice('請先停車，再近看短草。',6000);return;}if(sidewalkReview)reviewSidewalks();if(roadReview)reviewRoads();grassReview=!grassReview;state.keys.clear();$('shortGrass').checked=true;shortGrass.setVisible(true);$('grassReviewButton').textContent=grassReview?'返回人物視角':'近看短草';$('grassReviewButton').setAttribute('aria-pressed',String(grassReview));setPaused(false);showNotice(grassReview?'正在近看 EOC 北側短草（6–12公分）；人物位置保持原地。按「返回人物視角」結束。':'已返回人物視角。',8000);}
+function reviewSidewalks(){if(!sidewalks)return;if(!sidewalkReview&&(state.mode==='interior'||state.mode==='drive'&&Math.abs(truck.v)>1.5)){showNotice('請先離開建物或停車，再近看鋪面。',6000);return;}if(grassReview)reviewShortGrass();if(roadReview)reviewRoads();sidewalkReview=!sidewalkReview;if(sidewalkReview){$('sidewalkAppearance').checked=true;sidewalks.setVisible(true);}state.keys.clear();$('sidewalkReviewButton').textContent=sidewalkReview?'返回人物視角':'近看人行道';$('sidewalkReviewButton').setAttribute('aria-pressed',String(sidewalkReview));setPaused(false);showNotice(sidewalkReview?'EOC 人行道鋪磚試作；磚型、尺寸與高差待核對。人物留在原地。':'已返回人物視角。',8000);}
+function refreshEocHedges(){treeForest?.setEocHedgesVisible($('eocHedges').checked);const h=treeForest?.hedgeReplacements?.[0];$('eocHedgeStatus').textContent=h?'前方 '+h.segments+' 段已換成 '+h.records.length+' 叢枝葉灌木；保留原花台與缺口，尺寸及品種待核對。':treeForest&&eocRoot?'未找到可確認的前方三段範圍，保留原綠籬。':'等待地標與枝葉素材載入…';}
+function setupSidewalks(){if(sidewalks||!eocRoot||!sidewalkReady)return;try{sidewalks=createEocSidewalks({scene,root:eocRoot,features:[...navigationFeatures,...streets.features],laneData,laneMesh});if(sidewalks){sidewalks.setVisible($('sidewalkAppearance').checked);$('sidewalkReviewButton').disabled=false;$('sidewalkNext').disabled=false;$('hedgeLocate').disabled=false;for(const o of $('sidewalkView').options)o.disabled=!sidewalks.views[o.value];if(!sidewalks.views[$('sidewalkView').value])$('sidewalkView').value='front';if(grassReviewUiReady&&new URLSearchParams(location.search).get('review')==='sidewalk')reviewSidewalks();}}catch(e){console.warn('Sidewalk appearance unavailable; existing paving retained',e);}}
 function setupShortGrass(){if(shortGrass||!eocRoot)return;try{shortGrass=createShortGrass({scene,root:eocRoot,laneData,features:[...navigationFeatures,...streets.features],quality:forestQuality,sun});shortGrass?.setVisible($('shortGrass').checked);$('shortGrassStatus').textContent=shortGrass?'已生成 '+shortGrass.stats.blades+' 葉短草（6–12公分），位於 EOC 北側；按頂端「近看短草」查看。草坪邊界為模型範圍，現況待核對。':'未找到既有草坪，未新增草地。';if(shortGrass){$('grassReviewButton').disabled=false;if(grassReviewUiReady&&new URLSearchParams(location.search).get('review')==='grass'&&!grassReview)reviewShortGrass();}}catch(err){console.warn('Short grass unavailable',err);$('shortGrassStatus').textContent='短草未載入；保留原草坪。';}}
 addLandmarksToThree({T,scene,GLTFLoader,ground,project}).then(list=>{const e=list.find(l=>l.anchor.key==='eoc');if(!e)return;
- applyEocFrontage(e.root);drapeSite(e.root,ground);walkSurface.addDraped(e.root);eocRoot=e.root;if(shortGrassReady)setupShortGrass();treeForest?.replaceEoc(e.root);youBike?.replaceLegacyEoc(e.root);eocDetail=enhanceEoc(e.root);setupSidewalks();try{eocDetail.setNight(TIME_PRESETS[state.time].lights);}catch{}}).catch(e=>console.error(e));
+ applyEocFrontage(e.root);drapeSite(e.root,ground);walkSurface.addDraped(e.root);eocRoot=e.root;if(shortGrassReady)setupShortGrass();treeForest?.replaceEoc(e.root);refreshEocHedges();youBike?.replaceLegacyEoc(e.root);eocDetail=enhanceEoc(e.root);setupSidewalks();try{eocDetail.setNight(TIME_PRESETS[state.time].lights);}catch{}}).catch(e=>console.error(e));
 // 街道：預設為逐車道路面（osm2streets：車道、人行道、路口、中線、車道線、箭頭、停止線）；
 // ?roads=legacy 改回原本依 OSM 寬度展開的示意路面＋精修鋪面。兩者都保留 OSM zebra 斑馬線。
 const legacyRoads=new URLSearchParams(location.search).get('roads')==='legacy';
@@ -154,6 +165,10 @@ else for(const g of buildStreetBase(streets.features,ground,inFocus)){const m=me
  const m=mesh(toLocal(d.position,ground,true),{uv:d.uv,groups:d.groups,materials:mats});m.castShadow=false;scene.add(m);walkSurface.addMeshes([m]);}
 
 }
+// 第 1 階段路面：柏油／鋪磚貼圖與機車停等區（示意，可在設定關閉）。
+const crossingRings=navigationFeatures.filter(f=>f.kind==='crossing'&&f.width>0&&f.tags?.['crossing:markings']!=='no'&&f.tags?.crossing!=='unmarked'&&f.tags?.bridge!=='yes'&&f.tags?.tunnel!=='yes')
+ .flatMap(f=>f.paths.flatMap(p=>paintStrips(p.map(q=>project(q[0],q[1])),{width:f.width,step:2})));
+const roadSurface=laneData?addRoadSurface({T,scene,laneMesh,data:laneData,ground,crossings:crossingRings}):null;
 const zebraCrossings=addZebraCrossings({T,scene,features:navigationFeatures,ground});
 const yellowBoxData=await fetch('assets/xinyi-yellow-boxes.json?v=yellowbox-20261023').then(r=>r.ok?r.json():null).catch(()=>null);
 const yellowBoxes=yellowBoxData?addYellowBoxes({T,scene,data:yellowBoxData,ground}):null;
@@ -162,7 +177,7 @@ if(youBikeData){youBike=addYouBikeStations({scene,data:youBikeData,features:navi
 
 // 外圍沿完整行政界線裁切的 OSM 道路；不由道路等級猜測紅黃線。
 if(roadNetwork)for(const g of buildStreetBase(roadNetwork.outerFeatures.map(f=>f.kind==='sidewalk'?{...f,kind:'walk'}:f),ground,()=>false)){
- const m=mesh(new Float32Array(g.position),{index:g.index,material:new T.MeshStandardMaterial({color:g.color,roughness:.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})});m.castShadow=false;m.name='Xinyi outer OSM road';scene.add(m);walkSurface.addMeshes([m]);
+ const m=mesh(new Float32Array(g.position),{index:g.index,material:new T.MeshStandardMaterial({color:g.color==='#41474b'?'#3e4145':g.color,roughness:.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})});m.castShadow=false;m.name='Xinyi outer OSM road';scene.add(m);walkSurface.addMeshes([m]);
 }
 if(roadNetwork){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(outerGroundGeometry({bbox:roadNetwork.bbox,coreBbox:district.bbox,project,ground}),3));g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshStandardMaterial({color:'#8f8b80',roughness:1,side:T.DoubleSide}));m.receiveShadow=true;m.name='outer estimated ground (not DEM)';scene.add(m);}
 const officialPaint=curbData?addRoadPaint({T,scene,data:curbData,ground}):null;
@@ -173,7 +188,7 @@ const paintStatus=$('roadDataStatus');
 if(paintStatus)paintStatus.textContent=roadNetwork&&curbData?'全區路網 '+roadNetwork.stats.features+' 段｜官方紅線 '+curbData.stats.red+' 段、黃線 '+curbData.stats.yellow+' 段（2024/07/12 圖資）。寬度、高程及現況待核對；核心車道線為推估，黃虛線缺定位資料。':'全區圖資載入不完整，目前顯示既有核心範圍；請重新整理再核對。';
 {// 地面：示意高程格網（GIS 頁使用 world-elevation 地形，此處無法離線取得，改由官方牆腳高程內插）。
  const {x0,z0,cell,nx,nz,h}=ground,position=new Float32Array(nx*nz*3),index=[];
- for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)position.set([x0+i*cell,h[j*nx+i]-0.02,z0+j*cell],(j*nx+i)*3);
+ for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)position.set([x0+i*cell,ground.at(x0+i*cell,z0+j*cell)-0.02,z0+j*cell],(j*nx+i)*3);
  for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const k=j*nx+i;index.push(k,k+nx,k+1,k+1,k+nx,k+nx+1);}
  const m=mesh(position,{index,material:new T.MeshStandardMaterial({color:'#8f8b80',roughness:1})});m.castShadow=false;scene.add(m);
  const outer=new T.Mesh(new T.PlaneGeometry(6000,6000),new T.MeshStandardMaterial({color:'#6f7466',roughness:1}));outer.rotation.x=-Math.PI/2;outer.position.y=Math.min(...h)-0.6;scene.add(outer);
@@ -224,7 +239,7 @@ fetch('assets/street-lawns-xinyi.json?v=2').then(r=>r.ok?r.json():null).then(d=>
 const treeChoice=$('treeAppearance'),requestedTree=new URLSearchParams(location.search).get('trees');if([...treeChoice.options].some(o=>o.value===requestedTree))treeChoice.value=requestedTree;
 function describeTreeStyle(){const label=treeChoice.selectedOptions[0]?.textContent;$('treeAssetStatus').textContent=treeChoice.value==='auto'?'已載入十二種一般樹形（含六種新增茂密樹形）、四種樹種外觀與三種灌木。樹位沿用既有資料；樹種與現場尺寸待核對。':'目前為 '+label+'；沿用原樹位並限制原有樹冠範圍，屬外觀與季節示意，不代表現場樹種。';}
 treeChoice.onchange=()=>{if(treeForest?.setAppearance(treeChoice.value))describeTreeStyle();};
-loadTreeAssets().then(assets=>{treeForest=createRealisticTrees({scene,assets,ground:walkSurface,street:treeInstances(furniture?.trees??[]),supplemental:life.groups.trees.children.find(m=>m.isInstancedMesh)});if(eocRoot)treeForest.replaceEoc(eocRoot);fetch('assets/street-hedges-xinyi.json?v=6').then(r=>r.ok?r.json():null).then(h=>treeForest.addHedges(h)).catch(()=>{});scene.traverse(o=>{if(o.name==='street trees')o.visible=false;});life.groups.trees.visible=false;treeForest.setVisible(forestVisible);treeForest.setQuality(forestQuality);treeForest.setAppearance(treeChoice.value);treeChoice.disabled=false;describeTreeStyle();}).catch(e=>{console.warn('Tree assets unavailable; original trees retained',e);$('treeAssetStatus').textContent='新樹木素材未載入，暫時保留原樹木；請重新整理。';});
+loadTreeAssets().then(assets=>{treeForest=createRealisticTrees({scene,assets,ground:walkSurface,street:treeInstances(furniture?.trees??[]),supplemental:life.groups.trees.children.find(m=>m.isInstancedMesh)});if(eocRoot)treeForest.replaceEoc(eocRoot);refreshEocHedges();fetch('assets/street-hedges-xinyi.json?v=6').then(r=>r.ok?r.json():null).then(h=>treeForest.addHedges(h)).catch(()=>{});scene.traverse(o=>{if(o.name==='street trees')o.visible=false;});life.groups.trees.visible=false;treeForest.setVisible(forestVisible);treeForest.setQuality(forestQuality);treeForest.setAppearance(treeChoice.value);treeChoice.disabled=false;describeTreeStyle();}).catch(e=>{console.warn('Tree assets unavailable; original trees retained',e);$('treeAssetStatus').textContent='新樹木素材未載入，暫時保留原樹木；請重新整理。';});
 $('busStatus').textContent=life.busStats.count?'已接入最多 '+life.busStats.count+' 輛示意公車，沿較寬幹道路段行駛；非實際營運路線或時刻。':'目前資料沒有適合的寬幹道路段，暫不生成公車。';
 const sky=createSky();scene.add(sky);
 const audio=createAudio();
@@ -567,7 +582,7 @@ function toggleNozzle(){state.nozzle=state.nozzle==='stream'?'fog':'stream';cons
 // ---------- 建物內部作業（訓練示意）：進入起火樓層、破壞進入、煙層、熱顯像、隊員指令、通風排煙、閃燃與回燃徵兆 ----------
 // 室內為依起火立面寬度產生的示意平面（非該建物實際格局）；溫度、煙量、含氧量與時間皆為遊戲化示意。
 const indoor=createInterior({createPerson:actionKit.createPerson});
-indoor.hint=t=>flashHint(t);
+indoor.hint=t=>flashHint(t);indoor.onHoseOut=t=>showNotice(t,7000);
 indoor.onExit=()=>exitBuilding();
 indoor.onForcedExit=()=>exitBuilding(true);
 indoor.onRescue=v=>rescueIndoor(v);
@@ -590,15 +605,19 @@ const entryMark=new T.Group();entryMark.visible=false;scene.add(entryMark);
 function placeEntry(site){let x=site.x+site.nx*1.3,z=site.z+site.nz*1.3;const e=gisDep?.entrance;if(site.fromGis&&e){const [ex,ez]=project(e.longitude,e.latitude);if(Math.hypot(ex-site.x,ez-site.z)<25){const p=colliders.resolve(ex,ez,.5);x=p.x;z=p.z;}}
  const p=colliders.resolve(x,z,.6);entryMark.position.set(p.x,ground.at(p.x,p.z),p.z);entryMark.visible=true;return {x:p.x,z:p.z};}
 function nearEntry(){const m=mission;return !!(m?.entry&&state.mode==='walk'&&m.phase>=3&&m.phase<6&&Math.hypot(state.x-m.entry.x,state.z-m.entry.z)<2.6);}
+// 室內平面：auto＝量體 6 層以上用 ROOMFORM 高樓住宅標準層，其餘用依立面寬度的示意平面。
+function indoorLayoutFor(site){const mode=settings.indoorLayout??'auto',tall=Math.floor((site.height??0)/INTERIOR.floorHeight)>=6;return unitLayout&&(mode==='roomform'||mode==='auto'&&tall)?unitLayout:null;}
 function setupIndoor(site,closed=Math.random()<.35){const F=site.floor,floors=buildingFloors(F,site.height),byFloor={};
  // 受困者（示意）：起火層 1–2 人、上一層 50% 1 人（昏迷）；起火層以下各層 40% 1 人（可行走 50%、重傷 25%、昏迷 25%，受煙影響）。
  byFloor[F]=Math.random()<.5?2:1;if(floors.includes(F+1)&&Math.random()<.5)byFloor[F+1]=1;for(const f of floors)if(f>1&&f<F&&Math.random()<.4)byFloor[f]=1;
  const vitalsFor=v=>{if(v.floor>=F){const c=v.floor===F&&Math.random()<.3?'serious':'unconscious';return {condition:c,vitals:makeVitals(c)};}const r=Math.random(),condition=r<.5?'well':r<.75?'serious':'unconscious';return {condition,vitals:makeVitals(condition)};};
- indoor.setup(site,{seed:Math.floor(Math.random()*1e9),closed,victimsByFloor:byFloor,floors,vitalsFor});indoor.setSupportTeams(state.supportTeams);
+ const layout=indoorLayoutFor(site),fireRoom=settings.indoorFire&&settings.indoorFire!=='random'?settings.indoorFire:null;
+ indoor.setup(site,{seed:Math.floor(Math.random()*1e9),closed,victimsByFloor:byFloor,floors,vitalsFor,layout,fireRoom});indoor.setSupportTeams(state.supportTeams);
  if(mission){mission.lowerPlanned=F>=2&&Math.random()<LOWER.chance;mission.lowerTimer=0;}
- return {closed,floors,victims:Object.values(byFloor).reduce((a,b)=>a+b,0),events:[],entries:[],rescued:[],items:{...state.items},windowHit:0};}
+ const fp=indoor.levels.get(F)?.plan;return {closed,floors,layout:layout?'roomform':'generic',fireRoom:fp?.spaces.find(x=>x.id===fp.fire.space)?.name,victims:Object.values(byFloor).reduce((a,b)=>a+b,0),events:[],entries:[],rescued:[],items:{...state.items},windowHit:0};}
 // 裝備（示意，最多 4 項）：在消防車旁按 U 選擇。
-state.items={halligan:true,tic:true};state.supportTeams=2;
+// 預設裝備含水帶背包：高樓室內進攻多由起火層下一層送水口接水（車上水線通常拉不到 3 樓以上）。
+state.items={halligan:true,tic:true,pack:true};state.supportTeams=2;
 function openEquip(){if(!mission){flashHint('裝備選擇用於任務中（按 T 派遣）');return;}if(state.mode!=='walk'||!nearTruck()){flashHint('走到消防車旁按 U 選擇攜帶裝備');return;}
  $('equipList').innerHTML=Object.entries(EQUIPMENT).map(([k,v])=>`<label><input type="checkbox" value="${k}"${state.items[k]?' checked':''}> <b>${v.label}</b><small>${v.note}</small></label>`).join('');
  const sync=()=>{const n=$('equipList').querySelectorAll('input:checked').length;for(const c of $('equipList').querySelectorAll('input'))c.disabled=!c.checked&&n>=CARRY_LIMIT;$('equipCount').textContent=`${n}／${CARRY_LIMIT}`;};
@@ -615,7 +634,7 @@ function enterBuilding(){const m=mission;if(!m||!nearEntry())return;
  state.mode='interior';player.visible=false;state.x=m.entry.x;state.z=m.entry.z;state.pitch=.32;state.yaw=-Math.PI/2;state.keys.clear();
  m.indoor.items={...state.items};m.indoor.entries.push({time:m.elapsed,hose:m.hose});m.times.entry??=m.elapsed;
  indoor.enter({hose:m.hose,budget,items:state.items});$('indoorPanel').hidden=false;document.body.classList.add('indoor');$('prompt').hidden=true;syncUi();
- showNotice(`自 1 樓出入口進入：沿樓梯走上 ${m.site.floor} 樓起火層・室內為示意平面`,4000);
+ showNotice(`自 1 樓出入口進入：沿樓梯走上 ${m.site.floor} 樓起火層・`+(m.indoor.layout==='roomform'?`高樓住宅標準層（起火：${m.indoor.fireRoom}；大門可能上鎖）`:'室內為示意平面'),4000);
  flashHint(m.hose?`已帶水線進入（可用約 ${Math.round(budget)} m，樓梯與室內依走過距離扣除）`:state.items.pack?'未帶水線：可在各樓樓梯間送水口（紅色箱）按住 F 接水帶背包':'未帶水線進入（只能搜索、不能射水）');}
 function exitBuilding(forced=false){const m=mission;if(state.mode!=='interior')return;indoor.exit();if(indoor.me.thermal)indoor.setThermal(false);$('thermal').hidden=true;
  state.mode='walk';player.visible=true;const p=colliders.resolve(m.entry.x+m.site.nx*1.5,m.entry.z+m.site.nz*1.5,.4);state.x=p.x;state.z=p.z;state.pitch=.32;state.yaw=Math.atan2(-m.site.nx,-m.site.nz)+Math.PI;state.facing=state.yaw;
@@ -626,12 +645,12 @@ function rescueIndoor(v){const m=mission;if(!m)return;const tx=-m.site.nz,tz=m.s
  const p={id:v.id,floor:v.floor,sex:v.sex,condition:v.condition??'unconscious',vitals:v.vitals,weight:v.weight,figure,state:m.mci?'waiting':'rescued',triage:null,indoor:true,rescuedAt:m.elapsed,hospital:null};
  m.indoor.rescued.push(p);if(m.mci)m.mci.patients.push(p);showNotice(`室內受困者 ${v.id} 已由隊員搬出交接（入口外），請檢傷`,4000);renderIndoorLine();}
 function interiorKey(k){if(k==='e')indoor.interact();else if(k==='x')indoor.ajar();else if(k==='f')indoor.useItem(true);else if(k==='c'){const c=indoor.toggleCrouch();flashHint(c?'蹲低前進（視線在煙層下、熱暴露較低）':'站立');}
- else if(k==='i'){const on=indoor.toggleThermal();$('thermal').hidden=!on;}else if(k==='v')toggleNozzle();else if('123456'.includes(k)&&k.length===1)indoor.command(+k);}
+ else if(k==='i'){const on=indoor.toggleThermal();$('thermal').hidden=!on;}else if(k==='v')toggleNozzle();else if(k==='g')indoor.dropHose();else if('123456'.includes(k)&&k.length===1)indoor.command(+k);}
 for(const b of document.querySelectorAll('#indoorPanel [data-k]')){if(b.dataset.k==='f'){b.addEventListener('pointerdown',()=>{state.keys.add('f');interiorKey('f');});const up=()=>state.keys.delete('f');b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);}else b.onclick=()=>interiorKey(b.dataset.k);}
 function renderIndoorLine(){const m=mission;$('indoorLine').hidden=!m?.indoor;if(!m?.indoor)return;const left=indoor.victims().filter(v=>v.state!=='rescued').length;
- $('indoorLine').textContent=`室內（1–${m.indoor.floors.at(-1)} 樓・示意平面）：`+(m.indoor.closed&&indoor.fireWindow()?.state==='closed'?'起火房間窗戶未破（通風受限）・':'')+`受困者已救出 ${m.indoor.rescued.length}／${m.indoor.victims}`+(left?'（尚有人在室內）':'')+`・裝備：${Object.keys(state.items).map(k=>EQUIPMENT[k].label.split('（')[0]).join('、')||'無'}（U）`;}
+ $('indoorLine').textContent=`室內（1–${m.indoor.floors.at(-1)} 樓・${m.indoor.layout==='roomform'?'高樓住宅標準層・起火'+m.indoor.fireRoom:'示意平面'}）：`+(m.indoor.closed&&indoor.fireWindow()?.state==='closed'?'起火房間窗戶未破（通風受限）・':'')+`受困者已救出 ${m.indoor.rescued.length}／${m.indoor.victims}`+(left?'（尚有人在室內）':'')+`・裝備：${Object.keys(state.items).map(k=>EQUIPMENT[k].label.split('（')[0]).join('、')||'無'}（U）`;}
 function renderIndoorHud(){const s=indoor.status(),warn=v=>v?' class="warn"':'';
- $('indoorStatus').innerHTML=`<span><b>${s.floor} 樓</b>${s.floor===mission.site.floor?'（起火層）':''}・${s.space}</span><span${warn(s.layer<1.2)}>煙層 <b>${s.layer.toFixed(1)}</b> m</span><span${warn(s.T>=300)}>上層 <b>${Math.round(s.T)}</b> °C</span><span>含氧 <b>${(s.o2*100).toFixed(0)}</b>%</span><span${warn(s.exposure>=EXPOSURE.warn)}>熱暴露 <b>${Math.round(s.exposure)}</b></span>`+(s.hoseLeft!==null?`<span${warn(s.hoseLeft<3)}>${s.standpipe?s.standpipe+' 樓送水口':''}水線剩 <b>${Math.max(0,Math.round(s.hoseLeft))}</b> m</span>`:'<span>未帶水線</span>')+`<span>${s.crouch?'蹲低':'站立'}</span>`+(s.ppv.on?`<span${warn(!s.ppv.effective)}>排煙機${s.ppv.effective?'送風中':'：'+s.ppv.reason}</span>`:'')+(s.pending?'<span class="warn">回燃徵兆</span>':'')+(s.flashed?'<span class="warn">閃燃</span>':s.rollover?'<span class="warn">滾燃徵兆</span>':'');
+ $('indoorStatus').innerHTML=`<span><b>${s.floor} 樓</b>${s.floor===mission.site.floor?'（起火層）':''}・${s.space}</span><span${warn(s.layer<1.2)}>煙層 <b>${s.layer.toFixed(1)}</b> m</span><span${warn(s.T>=300)}>上層 <b>${Math.round(s.T)}</b> °C</span><span>含氧 <b>${(s.o2*100).toFixed(0)}</b>%</span><span${warn(s.exposure>=EXPOSURE.warn)}>熱暴露 <b>${Math.round(s.exposure)}</b></span>`+(s.hoseLeft!==null?`<span${warn(s.hoseLeft<3)}>${s.standpipe?s.standpipe+' 樓送水口':''}水線剩 <b>${Math.max(0,Math.round(s.hoseLeft))}</b> m</span>`:'<span>未帶水線</span>')+(s.rolls!==null?`<span>隨身水帶 <b>${s.rolls}</b> 捲</span>`:'')+`<span>${s.crouch?'蹲低':'站立'}</span>`+(s.ppv.on?`<span${warn(!s.ppv.effective)}>排煙機${s.ppv.effective?'送風中':'：'+s.ppv.reason}</span>`:'')+(s.pending?'<span class="warn">回燃徵兆</span>':'')+(s.flashed?'<span class="warn">閃燃</span>':s.rollover?'<span class="warn">滾燃徵兆</span>':'');
  $('callLine').textContent=s.call??'';$('callLine').hidden=!s.call;
  if(s.thermal){const r=indoor.reticle(camera);$('thermalRead').textContent=r===null?'—':`${r} °C`;}
  const sup=indoor.supportTeams.filter(t=>t.state!=='idle').length;const crew=indoor.crew.map(c=>c.out?'已撤出':c.cover&&c.state==='follow'?'掩護射水':({cover:'掩護射水',follow:'跟隨',move:'移動',search:'搜索',force:'破門',lift:'抬起',carry:'搬運',idle:'待命',spray:'射水'}[c.state]??c.state));$('crewLine').textContent='隊員：'+crew.join('、')+`・支援小組 ${indoor.supportTeams.length} 組（出勤 ${sup}）`;}
@@ -773,7 +792,7 @@ function missionRecord(){const m=mission;if(!m)return null;const V=v=>v&&{id:v.i
   site:{street:m.site.street,floor:m.site.floor,buildingId:m.site.buildingId,fromGis:!!m.site.fromGis,lonLat:unproject(m.site.x,m.site.z)},seconds:Object.fromEntries(Object.entries(m.times).map(([k,v])=>[k,Math.round(v*10)/10])),
   parkingDistance:m.parkDist??null,aerial:a&&a.result?{distanceToFacade:+a.result.dist.toFixed(1),standoff:a.standoff,stretcher:!!a.result.stretcher,load:a.result.load?{totalKg:a.result.load.total,capacityKg:a.result.load.capacity,parts:a.result.load.parts}:null}:null,
   ops:{waterLeftL:Math.round(m.water),supplyConnectedAt:m.times.supply??null,airSwaps:m.airSwaps??0,spreadAt:m.times.spread??null,lowerSpreadAt:m.times.lower??null,lowerOutAt:m.times.lowerOut??null,upperFloorOutAt:m.times.upperOut??null},
-  indoor:m.indoor&&indoor.plan?{note:'室內為示意平面（非建物實際格局），溫度、煙、含氧量為示意值',floor:m.site.floor,ventilationLimited:m.indoor.closed,items:Object.keys(m.indoor.items??{}).map(k=>EQUIPMENT[k].label),entries:m.indoor.entries.map(e=>({atSeconds:Math.round(e.time),hose:e.hose})),
+  indoor:m.indoor&&indoor.plan?{note:'室內為示意平面（非建物實際格局），溫度、煙、含氧量為示意值',layout:m.indoor.layout,fireRoom:m.indoor.fireRoom,floor:m.site.floor,ventilationLimited:m.indoor.closed,items:Object.keys(m.indoor.items??{}).map(k=>EQUIPMENT[k].label),entries:m.indoor.entries.map(e=>({atSeconds:Math.round(e.time),hose:e.hose})),
    forcedDoors:m.indoor.forced??0,ventOpenings:m.indoor.vents??0,forcedExit:m.indoor.forcedExit??0,maxHeatExposure:Math.round(indoor.me.maxExposure),events:(m.indoor.events??[]).filter(e=>!['enter','exit'].includes(e.kind)).map(e=>({atSeconds:Math.round(e.time),kind:e.kind,text:e.text})),
    floorsModeled:m.indoor.floors,floorsVisited:[...indoor.me.visited],reachedFireFloorAt:m.times.fireFloor!==undefined?Math.round(m.times.fireFloor):null,standpipeConnections:m.indoor.standpipe??0,crewSpraySeconds:Math.round(m.indoor.crewSpray??0),
    victims:indoor.victims().map(v=>({id:v.id,floor:v.floor,condition:v.condition,room:indoor.levels.get(v.floor).plan.spaces.find(s=>s.id===v.space).name,state:v.state})),rescued:m.indoor.rescued.map(V)}:null,
@@ -786,7 +805,7 @@ function missionRecord(){const m=mission;if(!m)return null;const V=v=>v&&{id:v.i
 function downloadRecord(){const r=missionRecord();if(!r)return;const url=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=`信義街景任務紀錄-${new Date().toISOString().slice(0,16).replace(/[:T]/g,'')}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 $('reportDownload').onclick=()=>downloadRecord();
 function indoorReportRows(row){const m=mission,I=m.indoor,T0=m.times,P=indoor.plan;if(!P)return '';const ev=k=>(I.events??[]).filter(e=>e.kind===k);
- return row('室內進入（示意平面）',T0.entry!==undefined?`${fmt(T0.entry)}・進入 ${I.entries.length} 次`+(T0.fireFloor!==undefined?`・${fmt(T0.fireFloor)} 到達 ${m.site.floor} 樓`:'')+(I.closed?'・起火房間通風受限':''):'未進入')+(I.standpipe||I.crewSpray?row('送水口接線／隊員射水',`${I.standpipe??0} 次／${Math.round(I.crewSpray??0)} 秒`):'')+row('破壞進入／通風開口',`${I.forced??0} 扇門／${I.vents??0} 處`)+
+ return row(m.indoor?.layout==='roomform'?'室內進入（高樓住宅標準層）':'室內進入（示意平面）',T0.entry!==undefined?`${fmt(T0.entry)}・進入 ${I.entries.length} 次`+(T0.fireFloor!==undefined?`・${fmt(T0.fireFloor)} 到達 ${m.site.floor} 樓`:'')+(I.closed?'・起火房間通風受限':''):'未進入')+(I.standpipe||I.crewSpray?row('送水口接線／隊員射水',`${I.standpipe??0} 次／${Math.round(I.crewSpray??0)} 秒`):'')+row('破壞進入／通風開口',`${I.forced??0} 扇門／${I.vents??0} 處`)+
   row('室內受困者',`${I.rescued.length}／${I.victims} 人救出`+(I.rescued.length?'（'+I.rescued.map(p=>`${p.id}${p.floor?`（${p.floor} 樓）`:''} ${fmt(p.rescuedAt)}`).join('、')+'）':''))+
   (T0.rollover!==undefined||T0.flashover!==undefined||T0.backdraft!==undefined?row('滾燃／閃燃／回燃（示意門檻）',[T0.rollover,T0.flashover,T0.backdraft].map(t=>t!==undefined?fmt(t):'—').join('／')):'')+
   (ev('backdraftSign').length?row('回燃徵兆',ev('backdraftSign').length+' 次；'+(ev('backdraftAvoided').length?`${ev('backdraftAvoided').length} 次關門或冷卻解除`:'未解除')):'')+
@@ -972,17 +991,36 @@ function pollPad(){
 function lookPad(dt){const [x,y]=state.pad.look;if(!x&&!y)return;const k=settings.sens;state.yaw-=x*2.6*k*dt;state.pitch=Math.min(1.25,Math.max(state.mode==='interior'?-.75:.05,state.pitch+y*1.8*k*dt*(settings.invertY?-1:1)));state.camHold=1.5;}
 addEventListener('gamepadconnected',()=>{padNotice=false;});
 let lastFrame=0;
+// 效能測試（設定→效能測試）：固定三個地點、每點先開第 2 階段外牆再關閉，各 6 秒（前 1 秒暖機不計），
+// 測量期間不自動調整畫質。結果：平均 FPS、1% 低值（99 百分位幀時間）、繪製呼叫、三角形數與裝置資訊，可複製回報。
+const bench={on:false,seg:0,t:0,samples:[],results:[],segs:[]};
+function startBench(){if(state.mode!=='walk'){flashHint('請先下車、在室外步行時再做效能測試');return;}
+ const P=[{name:'信義分隊前街道',x:spawn.x,z:spawn.z,yaw:spawn.heading},{name:'老公寓後巷（第 2 階段背面）',x:291.1,z:-838.1,yaw:Math.PI/2},{name:'信義計畫區高樓',x:0,z:40,yaw:0}];
+ bench.segs=P.flatMap(p=>[{...p,faces:true},{...p,faces:false}]);bench.on=true;bench.seg=-1;bench.results=[];bench.restore={x:state.x,z:state.z,yaw:state.yaw,faces:$('facadeFaces').checked};
+ setPaused(false);benchNext();showNotice('效能測試中（約 40 秒），請勿操作',4000);}
+function benchNext(){bench.seg++;bench.t=0;bench.samples=[];renderer.info.reset?.();const sg=bench.segs[bench.seg];if(!sg){benchDone();return;}
+ state.x=sg.x;state.z=sg.z;state.yaw=sg.yaw;state.pitch=.2;$('facadeFaces').checked=sg.faces;$('facadeFaces').onchange();}
+function benchTick(raw){const sg=bench.segs[bench.seg];if(!sg)return;bench.t+=raw;state.yaw=sg.yaw+bench.t*.35;
+ if(bench.t>1)bench.samples.push(raw*1000);
+ if(bench.t>=7){const a=[...bench.samples].sort((p,q)=>p-q),avg=a.reduce((p,q)=>p+q,0)/a.length,p99=a[Math.min(a.length-1,Math.floor(a.length*.99))];
+  bench.results.push({place:sg.name,faces:sg.faces,fps:+(1000/avg).toFixed(1),low1:+(1000/p99).toFixed(1),frameMs:+avg.toFixed(2),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,frames:a.length});benchNext();}}
+function benchDone(){bench.on=false;const r=bench.restore;state.x=r.x;state.z=r.z;state.yaw=r.yaw;$('facadeFaces').checked=r.faces;$('facadeFaces').onchange();
+ const gl=renderer.getContext(),dbg=gl.getExtension('WEBGL_debug_renderer_info');
+ const out={date:new Date().toISOString(),ua:navigator.userAgent,gpu:dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):'(未提供)',screen:`${innerWidth}×${innerHeight} @${devicePixelRatio}`,pixelRatio:renderer.getPixelRatio(),quality:`${settings.quality}（${quality.level}）`,fpsCap:settings.fps,results:bench.results};
+ bench.last=out;const txt=bench.results.map(q=>`${q.place}｜外牆${q.faces?'開':'關'}：平均 ${q.fps} FPS、1% 低值 ${q.low1} FPS、繪製 ${q.calls} 次、三角形 ${(q.triangles/1e6).toFixed(2)} M`).join('\n');
+ $('benchResult').textContent=`${out.gpu}\n${out.screen}・畫質 ${out.quality}・上限 ${out.fpsCap} FPS\n${txt}`;$('benchCopy').disabled=false;console.log('[bench]',JSON.stringify(out));
+ setPaused(true);showNotice('效能測試完成：結果在「設定」最下方，可按「複製結果」傳回',5000);}
 function frame(now){
  requestAnimationFrame(frame);
  // 30 FPS 省電：未到間隔就跳過這一幀；暫停時停止模擬與繪製。
  if(settings.fps===30&&now-lastFrame<1000/30-2)return;lastFrame=now;
  if(document.hidden||pollPad()||state.paused||bigmap.open){clock.update(now);return;}
- clock.update(now);const rawDt=clock.getDelta(),dt=Math.min(rawDt,.05),t=clock.getElapsed();quality.sample(rawDt);
+ clock.update(now);const rawDt=clock.getDelta(),dt=Math.min(rawDt,.05),t=clock.getElapsed();if(bench.on)benchTick(rawDt);else quality.sample(rawDt);
  lookPad(dt);
  stationTeam.update(dt,{mode:state.mode,truck,leader:state,blockers:[...truckCircles(),...life.circles(),...(aerial?.circles()??[])]});
  zhuangjing?.update(state);
  const crewStatus=zhuangjing&&Math.hypot(state.x-zhuangjing.layout.x,state.z-zhuangjing.layout.z)<28?zhuangjing.status:stationTeam.status();if($('stationCrewStatus').textContent!==crewStatus)$('stationCrewStatus').textContent=crewStatus;
- if(!grassReview&&!sidewalkReview){state.mode==='walk'?updateWalk(dt):state.mode==='drive'?updateDrive(dt):updateInterior(dt);}
+ if(!grassReview&&!sidewalkReview&&!roadReview){state.mode==='walk'?updateWalk(dt):state.mode==='drive'?updateDrive(dt):updateInterior(dt);}
  eocDetail?.update(t,camera.position);treeForest?.update(camera.position);shortGrass?.update(t,camera.position);lawnGrass?.update(t,camera.position);youBike?.update(camera.position);shophouse?.update(camera.position,QUALITY[quality.level].detail);
  life.update(dt,t,[...(state.mode!=='walk'?truckCircles():[[state.x,state.z,.5],...truckCircles()]),...(aerial?.circles()??[]),...(gis?.circles()??[]),...sceneCircles(true)],{eye:camera.position,siren:[truck.siren?{x:truck.x,z:truck.z}:null,...squadKit.squads.flatMap(sq=>sq.vehicles.filter(v=>v.state==='driving').map(v=>({x:v.x,z:v.z})))]});
  updateAerial(dt);
@@ -1000,7 +1038,7 @@ function frame(now){
  // 相機碰撞：沿視線往外取樣，碰到落地牆面就把相機拉到牆前，避免鏡頭穿進建物。
  for(let s=1.5;s<=d;s+=.6){const x=tx+Math.sin(state.yaw)*Math.cos(state.pitch)*s,z=tz+Math.cos(state.yaw)*Math.cos(state.pitch)*s;if(colliders.resolve(x,z,.3).hit){d=Math.max(1.4,s-.6);break;}}
  const cx=tx+Math.sin(state.yaw)*Math.cos(state.pitch)*d,cz=tz+Math.cos(state.yaw)*Math.cos(state.pitch)*d;
- camera.position.set(cx,Math.max(ty+Math.sin(state.pitch)*d,ground.at(cx,cz)+.6),cz);camera.lookAt(tx,ty,tz);if(grassReview&&shortGrass){const pose=shortGrass.reviewPose();camera.position.copy(pose.eye);camera.lookAt(pose.target);}if(sidewalkReview&&sidewalks){const pose=sidewalks.reviewPose();camera.position.copy(pose.eye);camera.lookAt(pose.target);}sky.position.copy(camera.position);
+ camera.position.set(cx,Math.max(ty+Math.sin(state.pitch)*d,ground.at(cx,cz)+.6),cz);camera.lookAt(tx,ty,tz);if(grassReview&&shortGrass){const pose=shortGrass.reviewPose();camera.position.copy(pose.eye);camera.lookAt(pose.target);}if(sidewalkReview&&sidewalks){const pose=sidewalks.reviewPose($('sidewalkView').value);camera.position.copy(pose.eye);camera.lookAt(pose.target);}if(roadReview){const p=roadViews[Number($('roadReviewSelect').value)||0];camera.position.set(...p.eye);camera.lookAt(...p.target);}sky.position.copy(camera.position);
  sun.position.set(tx+sunDir.x*250,ground.at(tx,tz)+sunDir.y*250,tz+sunDir.z*250);sun.target.position.set(tx,ground.at(tx,tz),tz);
  updateNavigation(dt);
  {const dTruck=Math.hypot(state.x-truck.x,state.z-truck.z),driving=state.mode==='drive';audio.update({t,siren:truck.siren?(driving?1:1/(1+dTruck/25)):0,speed:truck.v,driving,ambient:state.time==='night'?.6:1});}
@@ -1052,7 +1090,13 @@ $('sens').value=settings.sens;$('sensValue').textContent=(+settings.sens).toFixe
 $('invertY').checked=settings.invertY;$('invertY').onchange=()=>{settings.invertY=$('invertY').checked;saveSettings();};
 function setLifeVisible(group,visible){life.groups[group].visible=group==='trees'&&treeForest?false:visible;if(group==='trees'){forestVisible=visible;treeForest?.setVisible(visible);}if(group==='markings'&&laneMesh)for(const m of laneMesh.children)if(m.userData.inferredPaint)m.visible=visible;}
 for(const [id,group] of [['lifeTraffic','traffic'],['lifePeople','people'],['lifeShops','shops'],['lifeMarkings','markings'],['lifeTrees','trees']]){const box=$(id);box.checked=settings.life[group];setLifeVisible(group,box.checked);box.onchange=()=>{setLifeVisible(group,box.checked);settings.life[group]=box.checked;saveSettings();};}
+$('roadReviewSelect').replaceChildren(...roadViews.map((s,i)=>new Option(s.name,String(i))));$('roadReviewButton').disabled=!roadViews.length;$('roadNext').disabled=!roadViews.length;
+$('roadReviewButton').onclick=reviewRoads;$('roadReviewSelect').onchange=()=>{if(!roadReview)reviewRoads();else setPaused(false);};$('roadNext').onclick=()=>{$('roadReviewSelect').value=String((Number($('roadReviewSelect').value)+1)%roadViews.length);if(!roadReview)reviewRoads();else showNotice('正在查看：'+roadViews[Number($('roadReviewSelect').value)].name,4000);};
+$('eocHedges').onchange=refreshEocHedges;
+$('hedgeLocate').onclick=()=>{$('sidewalkView').value='hedge';if(!sidewalkReview)reviewSidewalks();else setPaused(false);};
 $('sidewalkReviewButton').onclick=reviewSidewalks;
+$('sidewalkView').onchange=()=>{if(!sidewalks)return;if(!sidewalkReview)reviewSidewalks();else setPaused(false);};
+$('sidewalkNext').onclick=()=>{if(!sidewalks)return;const names=Object.keys(sidewalks.views),current=names.indexOf($('sidewalkView').value);$('sidewalkView').value=names[(current+1)%names.length];if(!sidewalkReview)reviewSidewalks();else showNotice('正在查看：'+$('sidewalkView').selectedOptions[0].textContent+'；人物保持原位。',5000);};
 $('sidewalkAppearance').onchange=()=>{sidewalks?.setVisible($('sidewalkAppearance').checked);};
 $('grassReviewButton').onclick=reviewShortGrass;
 $('shortGrass').onchange=()=>{shortGrass?.setVisible($('shortGrass').checked);lawnGrass?.setVisible($('shortGrass').checked);if(!$('shortGrass').checked&&grassReview){grassReview=false;$('grassReviewButton').textContent='近看短草';$('grassReviewButton').setAttribute('aria-pressed','false');}};$('shortGrassLocate').onclick=()=>{if(!grassReview)reviewShortGrass();};
@@ -1074,6 +1118,16 @@ $('zebraReview').checked=settings.zebraReview!==false;zebraCrossings.groups.revi
 $('zebraMapped').onchange=()=>{settings.zebraMapped=$('zebraMapped').checked;zebraCrossings.groups.mapped.visible=settings.zebraMapped;saveSettings();};
 $('zebraReview').onchange=()=>{settings.zebraReview=$('zebraReview').checked;zebraCrossings.groups.review.visible=settings.zebraReview;saveSettings();};
 $('zebraStatus').textContent='黑白斑馬線：'+zebraCrossings.counts.mapped+' 段有 OSM 斑馬線標記；另 '+zebraCrossings.counts.review+' 段已有穿越道位置，條紋樣式待核對。寬度、條紋與間距仍為示意。';
+$('indoorLayout').value=settings.indoorLayout??'auto';$('indoorLayout').onchange=()=>{settings.indoorLayout=$('indoorLayout').value;saveSettings();};
+$('indoorFire').value=settings.indoorFire??'random';$('indoorFire').onchange=()=>{settings.indoorFire=$('indoorFire').value;saveSettings();};
+$('benchStart').onclick=startBench;$('benchCopy').onclick=()=>{const t=JSON.stringify(bench.last,null,1);navigator.clipboard?.writeText(t).then(()=>flashHint('已複製效能測試結果'),()=>flashHint('無法複製，請手動選取文字'));};
+$('facadeFaces').checked=settings.facadeFaces!==false;const applyFaces=()=>{if(farMat?.userData.uFaces)farMat.userData.uFaces.value=$('facadeFaces').checked?1:0;if(facadePlants)facadePlants.visible=$('facadeFaces').checked;};applyFaces();
+$('facadeFaces').onchange=()=>{settings.facadeFaces=$('facadeFaces').checked;applyFaces();saveSettings();};
+$('roadTexture').checked=settings.roadTexture!==false;roadSurface?.setTextures($('roadTexture').checked);
+$('roadTexture').onchange=()=>{settings.roadTexture=$('roadTexture').checked;roadSurface?.setTextures(settings.roadTexture);saveSettings();};
+$('motoBoxes').checked=settings.motoBoxes!==false;if(roadSurface)roadSurface.group.visible=$('motoBoxes').checked;
+$('motoBoxes').onchange=()=>{settings.motoBoxes=$('motoBoxes').checked;if(roadSurface)roadSurface.group.visible=settings.motoBoxes;saveSettings();};
+$('roadSurfaceStatus').textContent=roadSurface?'機車停等區 '+roadSurface.counts.boxes+' 處（兩車道以上、能判斷行車方向的停止線；其餘 '+roadSurface.counts.skipped+' 處未加）。其中 '+roadSurface.counts.shifted+' 處因穿越道位在停止線上游，改畫在穿越道上游。縱深 3 m、線寬與字樣皆為示意，未逐處現勘。':'逐車道路面未載入，路面質感與機車停等區未啟用。';
 $('officialPaint').checked=settings.officialPaint!==false;if(officialPaint)officialPaint.visible=$('officialPaint').checked;if(mappedPaint)mappedPaint.visible=$('officialPaint').checked;
 $('officialPaint').onchange=()=>{settings.officialPaint=$('officialPaint').checked;if(officialPaint)officialPaint.visible=settings.officialPaint;if(mappedPaint)mappedPaint.visible=settings.officialPaint;saveSettings();};
 addEventListener('resize',resize);applyTime('afternoon');quality.apply();resize();
@@ -1089,6 +1143,8 @@ renderLoad();
 $('loading').hidden=true;
 {const at=new URLSearchParams(location.search).get('at');if(at)goToLandmark(at);}
 // 測試用：以固定時間步推進模擬（不渲染）。
+const requestedRoad=new URLSearchParams(location.search).get('road');if(requestedRoad){const i=roadViews.findIndex(s=>s.name===requestedRoad);if(i>=0)$('roadReviewSelect').value=String(i);}if(new URLSearchParams(location.search).get('review')==='roads')reviewRoads();
+const requestedWalkView=new URLSearchParams(location.search).get('walkview');if(['front','east','nearby','hedge'].includes(requestedWalkView))$('sidewalkView').value=requestedWalkView;
 grassReviewUiReady=true;if(sidewalks&&new URLSearchParams(location.search).get('review')==='sidewalk'&&!sidewalkReview)reviewSidewalks();if(shortGrass&&new URLSearchParams(location.search).get('review')==='grass'&&!grassReview)reviewShortGrass();
-window.__xinyiStreet={get sidewalks(){return sidewalks;},get lawnGrass(){return lawnGrass;},get shortGrass(){return shortGrass;},get treeForest(){return treeForest;},get tankerKit(){return tankerKit;},get surveyKit(){return surveyKit;},get smokeKit(){return smokeKit;},get rescueKit(){return rescueKit;},walkSurface,youBike,zhuangjing,stationTeam,squadKit,openSquads,renderSquads,squadCtx,resetIndoor(closed){mission.indoor=setupIndoor(mission.site,closed);mission.intensity=closed?.3:.55;renderIndoorLine();},indoor,enterBuilding,exitBuilding,openEquip,nearEntry,interiorKey,supplyAction,toggleNozzle,fireList,get upperFx(){return upperFx;},missionRecord,sceneCircles,mapMarkers,openTransport,renderTransport,openTriage,submitTriage,renderer,gis,get gisDep(){return gisDep;},syncGisLink,get aerial(){return aerial;},aerialAction,setAerialMode,get aerialPreview(){return aerialPreview;},fireFx,scene,camera,get mission(){return mission;},startMission,toggleHose,state,truck,colliders,ground,life,applyTime,quality,settings,setPaused,bigmap,openMap,closeMap,setWaypoint,audio,routeGraphs,pollPad,tick(dt,n=1){for(let i=0;i<n;i++){zhuangjing?.update(state);stationTeam.update(dt,{mode:state.mode,truck,leader:state,blockers:[...truckCircles(),...life.circles(),...(aerial?.circles()??[])]});state.mode==='walk'?updateWalk(dt):state.mode==='drive'?updateDrive(dt):updateInterior(dt);updateAerial(dt);updateMission(dt,i*dt);updateAir(dt);actionKit.updateCharacters(dt);if(state.mode==='walk')placeCharacterFeet(player,person,walkSurface);}}};
+window.__xinyiStreet={roadSurface,bench,startBench,get unitLayout(){return unitLayout;},indoorLayoutFor,get sidewalks(){return sidewalks;},get lawnGrass(){return lawnGrass;},get shortGrass(){return shortGrass;},get treeForest(){return treeForest;},get tankerKit(){return tankerKit;},get surveyKit(){return surveyKit;},get smokeKit(){return smokeKit;},get rescueKit(){return rescueKit;},walkSurface,youBike,zhuangjing,stationTeam,squadKit,openSquads,renderSquads,squadCtx,resetIndoor(closed){mission.indoor=setupIndoor(mission.site,closed);mission.intensity=closed?.3:.55;renderIndoorLine();},indoor,enterBuilding,exitBuilding,openEquip,nearEntry,interiorKey,supplyAction,toggleNozzle,fireList,get upperFx(){return upperFx;},missionRecord,sceneCircles,mapMarkers,openTransport,renderTransport,openTriage,submitTriage,renderer,gis,get gisDep(){return gisDep;},syncGisLink,get aerial(){return aerial;},aerialAction,setAerialMode,get aerialPreview(){return aerialPreview;},fireFx,scene,camera,get mission(){return mission;},startMission,toggleHose,state,truck,colliders,ground,life,applyTime,quality,settings,setPaused,bigmap,openMap,closeMap,setWaypoint,audio,routeGraphs,pollPad,tick(dt,n=1){for(let i=0;i<n;i++){zhuangjing?.update(state);stationTeam.update(dt,{mode:state.mode,truck,leader:state,blockers:[...truckCircles(),...life.circles(),...(aerial?.circles()??[])]});state.mode==='walk'?updateWalk(dt):state.mode==='drive'?updateDrive(dt):updateInterior(dt);updateAerial(dt);updateMission(dt,i*dt);updateAir(dt);actionKit.updateCharacters(dt);if(state.mode==='walk')placeCharacterFeet(player,person,walkSurface);}}};
 requestAnimationFrame(frame);

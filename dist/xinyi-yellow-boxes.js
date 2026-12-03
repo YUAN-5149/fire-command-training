@@ -1,4 +1,5 @@
-import {project} from './xinyi-street-world.js?v=garage-20261023';
+import {conformRoadMesh} from './xinyi-road-drape.js?v=roads-20261202';
+import {project} from './xinyi-street-world.js?v=roads-20261202';
 const cross=(a,b,p)=>(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);
 function signedArea(poly){let a=0;for(let i=0;i<poly.length;i++){const p=poly[i],q=poly[(i+1)%poly.length];a+=p[0]*q[1]-q[0]*p[1];}return a/2;}
 // Convex image-derived polygons only. Clip the complete paint ribbon, not just its center line.
@@ -35,6 +36,6 @@ export function buildYellowBoxGeometry(features,groundAt,projector=project){
 }
 export function addYellowBoxes({T,scene,data,ground}){
  const group=new T.Group();group.name='Yellow box markings: 2025 image interpretation';const built=buildYellowBoxGeometry(data.features,(x,z)=>ground.at(x,z));
- if(built.position.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(built.position,3));g.computeVertexNormals();g.computeBoundingSphere();const m=new T.Mesh(g,new T.MeshStandardMaterial({color:'#eabb32',roughness:.9,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-9,polygonOffsetUnits:-9}));m.receiveShadow=true;group.add(m);}
+ if(built.position.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(built.position,3));g.computeVertexNormals();g.computeBoundingSphere();const m=new T.Mesh(g,new T.MeshStandardMaterial({color:'#eabb32',roughness:.9,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-9,polygonOffsetUnits:-9}));m.receiveShadow=true;conformRoadMesh(T,m,ground);group.add(m);}
  scene.add(group);return {group,count:built.count};
 }

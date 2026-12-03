@@ -1,3 +1,4 @@
+import {conformTriangles,indexSurfaceData} from './xinyi-road-drape.js?v=roads-20261202';
 // 信義街景漫遊：逐車道路面（assets/lanes-xinyi.json，osm2streets 由 OSM 產生）。
 // 車道、路肩、人行道、自行車道、路口多邊形與中線、車道線、箭頭、停止線，
 // 依地面格網高程貼地，每種材質合併成一個網格。寬度與標線依 OSM 標記推定，非實測。
@@ -7,13 +8,13 @@
 export const LANE_STYLE={
  Driving:['#3e4145',.03],Bus:['#7a3c32',.032],Shoulder:['#55575a',.03],Construction:['#6b5d3e',.03],
  Biking:['#4f6b4a',.034],SharedUse:['#9c9a7e',.1],Sidewalk:['#a9a296',.1],Footway:['#b3ab9c',.1],
- intersection:['#3b3e42',.028],corner:['#a9a296',.1],
+ intersection:['#3e4145',.03],corner:['#a9a296',.1],
  center:['#e6b422',.045],separator:['#eeeeea',.045],arrow:['#eeeeea',.046],stop:['#eeeeea',.046],
  buffer:['#eeeeea',.045],bike:['#eeeeea',.045]
 };
 
 // rings: [[x0,z0,x1,z1,...], ...] → 三角化後的位置陣列（x,y,z），y＝地面高程＋偏移。
-export function buildLaneGeometry(rings,{triangulate,groundAt,lift}){
+export function buildLaneGeometry(rings,{triangulate,groundAt,lift,grid=null}){
  const pos=[];
  for(const r of rings){
   const pts=[];for(let i=0;i<r.length;i+=2)pts.push({x:r[i],y:r[i+1]});
@@ -23,7 +24,7 @@ export function buildLaneGeometry(rings,{triangulate,groundAt,lift}){
   let tris;try{tris=triangulate(pts);}catch{continue;}
   for(const t of tris)for(const k of t){const x=pts[k].x,z=pts[k].y;pos.push(x,groundAt(x,z)+lift,z);}
  }
- return new Float32Array(pos);
+ return grid?.cell?conformTriangles(pos,{...grid,at:groundAt}).position:new Float32Array(pos);
 }
 
 export function laneGroups(data){
@@ -41,9 +42,9 @@ export function addLanesToScene({T,scene,data,ground}){
  for(const [kind,rings] of Object.entries(laneGroups(data))){
   if(!rings?.length)continue;
   const [color,lift]=LANE_STYLE[kind]??['#777777',.03],marking=Object.hasOwn(data.markings,kind);
-  const pos=buildLaneGeometry(rings,{triangulate,groundAt:(x,z)=>ground.at(x,z),lift});
+  const pos=buildLaneGeometry(rings,{triangulate,groundAt:(x,z)=>ground.at(x,z),lift,grid:ground});
   if(!pos.length)continue;
-  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.computeVertexNormals();
+  const geo=new T.BufferGeometry();const indexed=indexSurfaceData({position:pos});geo.setAttribute('position',new T.BufferAttribute(indexed.position,3));geo.setIndex(indexed.index);geo.computeVertexNormals();
   const mat=new T.MeshStandardMaterial({color,roughness:marking?.6:.95,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:marking?-4:-2,polygonOffsetUnits:marking?-4:-2});
   const mesh=new T.Mesh(geo,mat);mesh.name='lanes '+kind;mesh.userData.inferredPaint=marking;mesh.receiveShadow=true;mesh.castShadow=false;group.add(mesh);
  }

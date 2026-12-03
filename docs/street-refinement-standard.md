@@ -17,7 +17,7 @@
 | 步驟 | 做什麼 | 工具／產出 |
 | --- | --- | --- |
 | 1 選街 | 依 §7 順序挑下一條；跑清單看未精修量體 | `node scripts/list-street.mjs <路名> 40` |
-| 2 取景 | 依 §1.1 取足照片：臨街兩側、路口四向、側巷與後巷、仰角看屋頂 | Google 街景縮圖（只判讀不存檔入庫） |
+| 2 取景 | 依 §1.1 取足照片：臨街兩側、路口四向、側巷與後巷、仰角看屋頂 | `node scripts/street-shotlist.mjs <路名> 40 <out.md>` 產生街景連結清單；Google 街景只判讀不存檔入庫；本機 Claude 看街景見 [local-claude-blender-streetview.md](local-claude-blender-streetview.md) |
 | 3 對位 | 把照片中的建物對到 LOD1 量體 id（看牆座標、高度、臨路牆長）；注意已有專屬模型的地標（如 `hq-anchor.json` 的消防局） | 同上＋`district-xinyi.json` |
 | 3a 缺漏檢查 | 照片是連棟、模型卻是零碎柱體或缺牆（官方 LOD1 只剩樓梯間）時，依 OSM 外框以 `footprint`＋`height` 補建；重疊的零碎官方量體列入 `replaces` 移除（只在被外框完整包住時） | OSM API `map.json?bbox=…`（瀏覽器內取得） |
 | 4 填表 | 每棟填「精修紀錄表」（§6 範本）：外觀、斑駁等級、四面與屋頂、植栽 | `docs/elevation-reviews/<街>-<日期>.md` |
@@ -154,7 +154,7 @@
 | 階段 | 內容 | 完成條件 |
 | --- | --- | --- |
 | P1 資料欄位（已完成） | overrides 加 `weather`、`faces`；測試檢查證據等級；欄位說明在 overrides `fields` | 測試通過，現有外觀不變 |
-| P2 側面與背面 | 非臨街牆的簡化立面：側牆污漬＋管線、背面鐵窗後陽台＋冷氣＋陽台盆栽；依 `weather` 調強度；Blender 同步 | 選一條已精修街（建議永吉路30巷）示範，四視角與幀率可接受 |
+| P2 側面與背面（2026-11-17 著色器版、2026-12-02 Blender 同步） | 非臨街牆的簡化立面：側牆污漬＋管線、背面鐵窗後陽台＋冷氣＋陽台盆栽；依 `weather` 調強度；Blender 同步（`export-scene-props.mjs` 第 8 欄牆面代碼＋盆栽，`build_xinyi_district.py` 節點畫側牆少窗與背面陽台；斑駁等級 3 尚未同步到 Blender） | 全區依 `classifyWalls` 套用 `faceSpec`；瀏覽器後巷／側牆截圖；Blender 預覽 `p2_rear_lane`、`p2_block_aerial`；實機幀率待驗證 |
 | P3 屋頂 | `faces.roof` 照片確認者逐棟指定加蓋鐵皮屋、水塔、太陽能；未指定沿用程序化 | 示範街屋頂與照片一致 |
 | P4 植栽補齊 | 照片所見喬木 SEEN、花台折線排列（補消防局花台）、竹叢等 | 已有綠籬／草坪不變，新增處有照片出處 |
 | P5 回補 | 依街序回補已精修的街段（目前 24 筆）：補 `weather`、`faces`、植栽 | 每街一 PR，用本標準紀錄 |

@@ -1921,7 +1921,11 @@ def set_night(M, cam_parent=None):
 # ------------------------------------------------------------------ preview
 def setup_preview():
     sc = bpy.context.scene
-    sc.render.engine = 'BLENDER_EEVEE_NEXT'
+    # Blender 4.2–4.x 名稱為 BLENDER_EEVEE_NEXT，5.x 改回 BLENDER_EEVEE
+    try:
+        sc.render.engine = 'BLENDER_EEVEE_NEXT'
+    except TypeError:
+        sc.render.engine = 'BLENDER_EEVEE'
     sc.render.resolution_x, sc.render.resolution_y = 1600, 900
     try:
         sc.view_settings.view_transform = 'AgX'
