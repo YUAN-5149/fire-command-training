@@ -114,3 +114,5 @@ node --no-warnings --experimental-loader ./tests/three-loader.mjs tests/xinyi-st
 既有人行道增加可關閉的程序鋪磚外觀，排除裝飾綠色地面蓋住既有車道；原標線、資料座標及高程保留。現況尺寸、四向照片與WebGL外觀待驗證，詳 [精修紀錄](docs/elevation-reviews/songzhi-surface-20261203.md)。
 
 松智路圖資試作可在設定切換北望、南望、東側、西側；網址使用 review=roads&road=松智路&facing=north（或south/east/west）。畫面仍待驗證。
+
+2026-12-03發布前補驗：松智路桌面四向、修正比較與返回人物視角已操作確認；現況照片、尺寸與手機效能仍待驗證。
