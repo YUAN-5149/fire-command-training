@@ -1,6 +1,8 @@
 # 消防訓練場景 / Fire Command Training
 
-第70版來源備份，延續原網站：https://fire-command-training.d086110.chatgpt.site/
+Codex / Claude 共編專案，主要交付位置為 GitHub Pages：https://yuan-5149.github.io/fire-command-training/
+
+請先閱讀 [共同編輯說明](COLLABORATION.md) 與 [專案指引](AGENTS.md)。原 Sites 網站保留：https://fire-command-training.d086110.chatgpt.site/
 
 來源提交：`2dbcc63dbaf54627cdda3683970fa8e175ae8c2e`（2026-10-08）。
 
@@ -34,7 +36,7 @@ npm run dev
 
 已製作相鄰三段外牆、輪廓比對線、雙黃線、停止線、箭頭、停等框及斜向網格核對樣板。精確標線尺寸、網格種類與完整邊界、建物身份與門口、騎樓兩段高差仍待驗證；樣板值不能視為實測資料。
 
-原部署仍使用 Sites；`.openai/hosting.json` 保留同一專案識別。
+`.openai/hosting.json` 保留原 Sites 專案識別。後續以 GitHub 為共編基準、GitHub Pages 為主要交付位置；舊 Sites 不會自動同步。
 
 ## GitHub Pages 自動部署
 
@@ -99,3 +101,11 @@ node --no-warnings --experimental-loader ./tests/three-loader.mjs tests/xinyi-st
 
 ### 全區道路連續性修正（2026-12-02）
 核心及外圍道路／標線沿地形共用細分，避免地形穿出路面；新增道路檢查與13個路名視角。來源位置、高程樣本與未量測狀態保留，詳 [修正及驗收界線](docs/xinyi-road-continuity-review-20261202.md)。
+
+### 排煙車「劍潭76」
+
+新增臺北市消防局76排煙車3D模型（Blender自製，依76車與Fire Wolf型霧化排煙車照片；Z字形伸縮臂、約7.4 m）。網頁版以gltfpack量化並用meshopt壓縮，**0.89 MB**（原檔7.9 MB），零件依rig節點合併。消防演練首頁在背景載入、不延後開場，停在對向側車道；信義街景派遣火警後出勤，到場停車後展開排煙機（起臂、伸臂、轉向火場、葉輪起轉），分隊指揮面板可看狀態。詳見[模型紀錄](docs/smoke-truck-20261116.md)與`blender/smoke-truck/README.md`。
+
+### 救助器材車「信義71」
+
+新增臺北市消防局71救助器材車3D模型（Blender自製，依消防局官網9E-621照片：單排駕駛室、鋁捲門器材箱、後置曲臂式吊臂、乘客側照明燈塔、雲梯車式方形支撐腳；約7.5 m）。網頁版以gltfpack量化並用meshopt壓縮，**0.85 MB**（原檔8.2 MB），零件依rig節點合併成30個網格。消防演練首頁在背景載入、不延後開場，停在對向側車道東段；信義街景派遣火警後出勤，到場停車後依序架設支撐腳、升燈塔、展開吊臂（內臂抬起、外臂翻開、迴轉朝火場、伸臂、放索），油壓缸與鋼索跟著動作、吊鉤保持垂直，分隊指揮面板可看狀態。詳見[模型紀錄](docs/rescue-truck-20261116.md)與`blender/rescue-truck/README.md`。
