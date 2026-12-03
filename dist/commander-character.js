@@ -3,10 +3,23 @@ import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {clone} from './vendor/SkeletonUtils.js';
 
-export const COMMANDER_MODEL_URL=new URL('./assets/commander-firefighter-v21.glb',import.meta.url);
+export const COMMANDER_MODEL_URL=new URL('./assets/commander-firefighter-v21-lite.glb',import.meta.url);
 let templatePromise;
 function loadTemplate(){
  return templatePromise??=(new GLTFLoader().loadAsync(COMMANDER_MODEL_URL.href).catch(error=>{templatePromise=null;throw error;}));
+}
+
+// GLTFLoader gives every skinned part its own Skeleton even when they share one glTF skin,
+// so each part re-uploads an identical bone texture every frame. Parts bound to the same
+// bones with the same inverse bind matrices share one Skeleton instead (same pose result).
+export function shareSkeletons(root){
+ const pool=[];let shared=0;
+ root.traverse(o=>{
+  if(!o.isSkinnedMesh)return;
+  const s=o.skeleton,match=pool.find(p=>p.bones.length===s.bones.length&&p.bones.every((b,i)=>b===s.bones[i])&&p.boneInverses.every((m,i)=>m.equals(s.boneInverses[i])));
+  if(match){o.skeleton=match;shared++;}else pool.push(s);
+ });
+ return {skeletons:pool.length,shared};
 }
 
 // Keep the training controllers' synchronous person API while loading one shared GLB.
@@ -22,6 +35,7 @@ export function attachCommanderCharacter(person,{load=loadTemplate}={}){
   const mixer=new T.AnimationMixer(model),actions=new Map(gltf.animations.map(c=>[c.name,mixer.clipAction(c)]));
   let current=actions.get('Idle');current?.play();mixer.update(0);
   visual.updateMatrixWorld(true);
+  shareSkeletons(model);
   const skeletons=new Set();model.traverse(o=>{if(o.isSkinnedMesh)skeletons.add(o.skeleton);});
   for(const skeleton of skeletons)skeleton.update();
   const bounds=new T.Box3().setFromObject(visual,true),height=bounds.max.y-bounds.min.y;

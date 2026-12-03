@@ -22,7 +22,8 @@ import {stationSurface,stationCollisionBuildings} from './xinyi-station-spawn.js
 // 只把經緯度轉成本地公尺並改以 Three.js 呈現。外觀為示意；未使用 taipei-gta 的地圖、程式或素材。
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {createActionScene} from './action-scene.js?v=runtime-20261023';
+import {createActionScene} from './action-scene.js?v=lite-20261203';
+import {tameMaterials} from './xinyi-material-budget.js?v=lite-20261203';
 import {rigWheels} from './wheel-rig.js?v=s25';
 import {createStreetLife,TIME_PRESETS,createSky,litWindows} from './xinyi-street-life.js?v=alignment-20261203';
 import {buildRouteGraph,findRoute,roadLabels} from './xinyi-street-nav.js?v=s25';
@@ -1001,7 +1002,7 @@ function pollPad(){
 }
 function lookPad(dt){const [x,y]=state.pad.look;if(!x&&!y)return;const k=settings.sens;state.yaw-=x*2.6*k*dt;state.pitch=Math.min(1.25,Math.max(state.mode==='interior'?-.75:.05,state.pitch+y*1.8*k*dt*(settings.invertY?-1:1)));state.camHold=1.5;}
 addEventListener('gamepadconnected',()=>{padNotice=false;});
-let lastFrame=0;
+let lastFrame=0,lastMaterialSweep=-Infinity;
 // 效能測試（設定→效能測試）：固定三個地點、每點先開第 2 階段外牆再關閉，各 6 秒（前 1 秒暖機不計），
 // 測量期間不自動調整畫質。結果：平均 FPS、1% 低值（99 百分位幀時間）、繪製呼叫、三角形數與裝置資訊，可複製回報。
 const bench={on:false,seg:0,t:0,samples:[],results:[],segs:[]};
@@ -1054,6 +1055,8 @@ function frame(now){
  updateNavigation(dt);
  {const dTruck=Math.hypot(state.x-truck.x,state.z-truck.z),driving=state.mode==='drive';audio.update({t,siren:truck.siren?(driving?1:1/(1+dTruck/25)):0,speed:truck.v,driving,ambient:state.time==='night'?.6:1});}
  streetTimer-=dt;if(streetTimer<0){streetTimer=.4;$('street').textContent=nearestStreet(navigationFeatures,state.x,state.z)??'信義區（無道路名稱）';}
+ // 每秒檢查一次新載入的玻璃材質（車窗透射、雙面半透明），改為低成本繪製。
+ if(now-lastMaterialSweep>1000){lastMaterialSweep=now;tameMaterials(scene);}
  drawMinimap(now);renderer.render(scene,camera);
 }
 // 直式手機：垂直視角放大（60°→最多 80°），左右才看得到街道兩側（移植自 main）。
@@ -1070,7 +1073,11 @@ for(const id of ['miniZoomOut','miniZoomIn','miniZoomReset'])$(id).addEventListe
 $('minimapPanel').addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();if(e.deltaY)changeMinimapZoom(stepMiniZoom(minimapZoom,e.deltaY<0?1:-1));},{passive:false});
 // 畫質：解析度倍率、陰影、NPC 密度、可視距離。自動模式依裝置起始，實測平均幀率過低時逐級降低。
 const QUALITY={low:{label:'低',detail:160,pr:.75,shadow:0,density:.35,far:.7},medium:{label:'中',detail:300,pr:1.25,shadow:1024,density:.7,far:.85},high:{label:'高',detail:450,pr:2,shadow:2048,density:1,far:1}};
-const quality={level:'medium',auto:matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<700?'low':'medium',meter:createFrameWindow(),
+// 自動畫質起始值：先用上次實測結果；沒有紀錄時，觸控裝置、小螢幕與內顯／行動 GPU 從「低」開始。
+// 中途由中降低會切換陰影並重新編譯全部材質（實測內顯約凍結 12 秒），所以盡量一開始就選對並記住。
+const AUTO_QUALITY_KEY='xinyiStreetAutoQuality';
+const integratedGpu=(()=>{try{const gl=renderer.getContext(),d=gl.getExtension('WEBGL_debug_renderer_info');return /intel|uhd|iris|mali|adreno|powervr|apple gpu|swiftshader|llvmpipe|microsoft basic/i.test(d?gl.getParameter(d.UNMASKED_RENDERER_WEBGL):'');}catch{return false;}})();
+const quality={level:'medium',auto:(()=>{try{const v=localStorage.getItem(AUTO_QUALITY_KEY);if(v==='low'||v==='medium')return v;}catch{}return matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<700||integratedGpu?'low':'medium';})(),meter:createFrameWindow(),
  resolved(){return settings.quality==='auto'?this.auto:settings.quality;},
  pixelRatio(){return Math.min(devicePixelRatio,QUALITY[this.resolved()].pr,settings.quality==='auto'?1:Infinity);},
  apply(){const q=QUALITY[this.level=this.resolved()];forestQuality=this.level;treeForest?.setQuality(forestQuality);shortGrass?.setQuality(forestQuality);lawnGrass?.setQuality(forestQuality);renderer.setPixelRatio(this.pixelRatio());renderer.setSize(innerWidth,innerHeight,false);
@@ -1078,7 +1085,7 @@ const quality={level:'medium',auto:matchMedia('(pointer:coarse)').matches||Math.
   life.setDensity(q.density);camera.far=2500*q.far;camera.updateProjectionMatrix();scene.fog.far=TIME_PRESETS[state.time].fogFar*q.far;
   $('qualityDetail').textContent=`目前：${q.label}（解析度 ${Math.round(this.pixelRatio()*100)}%、陰影${q.shadow?q.shadow+' px':'關閉'}、車流行人 ${Math.round(q.density*100)}%）`+(settings.quality==='auto'?'，自動模式':'');},
  sample(dt){const sample=this.meter.sample(dt);if(!sample)return;const fps=sample.fps;$('fps').textContent=Math.round(fps)+' FPS · '+QUALITY[this.level].label;
-  const target=settings.fps===30?26:50;if(settings.quality==='auto'&&fps<target&&this.auto!=='low'){this.auto=this.auto==='high'?'medium':'low';this.apply();}}};
+  const target=settings.fps===30?26:50;if(settings.quality==='auto'&&fps<target&&this.auto!=='low'){this.auto=this.auto==='high'?'medium':'low';try{localStorage.setItem(AUTO_QUALITY_KEY,this.auto);}catch{}this.apply();}}};
 function setPaused(on,page){if(on)syncGisLink();state.paused=on;on?audio.suspend():audio.resume();$('menu').hidden=!on;state.keys.clear();state.stick=[0,0];if(on)showPage(page??'settings');}
 function showPage(page){for(const b of document.querySelectorAll('.menu-nav [data-page]'))b.classList.toggle('active',b.dataset.page===page);for(const sec of document.querySelectorAll('.menu-body [data-page]'))sec.hidden=sec.dataset.page!==page;}
 for(const b of document.querySelectorAll('.menu-nav [data-page]'))b.onclick=()=>showPage(b.dataset.page);

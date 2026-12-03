@@ -1,7 +1,7 @@
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {attachCommanderCharacter} from './commander-character.js?v=runtime-20261023';
+import {attachCommanderCharacter} from './commander-character.js?v=lite-20261203';
 
-export const CREW_MODEL_URL=new URL('./assets/crew-navy-firefighter-v03.glb',import.meta.url);
+export const CREW_MODEL_URL=new URL('./assets/crew-navy-firefighter-v03-lite.glb',import.meta.url);
 let templatePromise;
 export function loadCrewTemplate(){
  return templatePromise??=new GLTFLoader().loadAsync(CREW_MODEL_URL.href).catch(error=>{templatePromise=null;throw error;});
