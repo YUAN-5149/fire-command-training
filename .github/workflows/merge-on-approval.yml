@@ -1,0 +1,114 @@
+# 詢問發布、同意後自動合併上線。
+# 1. PR 的 CI（Deploy GitHub Pages 的 check）通過後，在 PR 留言詢問是否合併上線。
+# 2. repo 擁有者在 PR 留言「同意」（或「同意合併」「合併上線」）後，
+#    確認 CI 已通過、沒有衝突，就合併進 main，並觸發 GitHub Pages 部署。
+# 其他人留言不會觸發；不會檢出或執行 PR 內的程式。
+name: 詢問發布並合併上線
+
+on:
+  workflow_run:
+    workflows: [Deploy GitHub Pages]
+    types: [completed]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+  checks: read
+
+jobs:
+  ask:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: 在 PR 留言詢問是否合併上線
+        run: |
+          prs=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[] | select(.state=="open" and .base.ref=="main") | .number')
+          for pr in $prs; do
+            head=$(gh api "repos/$REPO/pulls/$pr" --jq .head.sha)
+            [ "$head" = "$SHA" ] || continue
+            marker="<!-- merge-ask:$SHA -->"
+            if gh api "repos/$REPO/issues/$pr/comments" --paginate --jq '.[].body' | grep -qF "$marker"; then
+              echo "PR #$pr 已詢問過 $SHA"; continue
+            fi
+            body="$marker
+          ✅ CI 測試已通過（\`${SHA:0:7}\`）。
+
+          **要合併上線嗎？** 確認畫面沒問題後，請在這裡留言 **同意**，就會自動合併進 main 並部署 GitHub Pages。
+          不要上線的話不用回覆。"
+            gh api "repos/$REPO/issues/$pr/comments" -f body="$body" > /dev/null
+            echo "已在 PR #$pr 詢問"
+          done
+
+  merge:
+    if: >-
+      github.event_name == 'issue_comment' &&
+      github.event.issue.pull_request &&
+      github.event.comment.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.issue.number }}
+      BODY: ${{ github.event.comment.body }}
+    steps:
+      - name: 確認留言是同意
+        id: ok
+        run: |
+          text=$(printf '%s' "$BODY" | tr -d '\r' | sed 's/^[[:space:]]*//;s/[[:space:]。！!]*$//')
+          case "$text" in
+            同意|同意合併|同意上線|合併上線|同意合併上線) echo "go=1" >> "$GITHUB_OUTPUT" ;;
+            *) echo "不是同意留言，略過"; echo "go=0" >> "$GITHUB_OUTPUT" ;;
+          esac
+      - name: 合併並部署
+        if: steps.ok.outputs.go == '1'
+        run: |
+          say() { gh api "repos/$REPO/issues/$PR/comments" -f body="$1" > /dev/null; }
+          info=$(gh api "repos/$REPO/pulls/$PR")
+          state=$(jq -r .state <<<"$info"); base=$(jq -r .base.ref <<<"$info"); sha=$(jq -r .head.sha <<<"$info")
+          if [ "$state" != open ] || [ "$base" != main ]; then echo "PR 不是開啟中或不是合併到 main"; exit 0; fi
+
+          # 等 CI 的 check 結果（最多約 15 分鐘）
+          for i in $(seq 1 30); do
+            run=$(gh api "repos/$REPO/commits/$sha/check-runs" --jq '[.check_runs[] | select(.name=="check")] | sort_by(.started_at) | last')
+            st=$(jq -r '.status // "none"' <<<"$run"); co=$(jq -r '.conclusion // ""' <<<"$run")
+            [ "$st" = completed ] && break
+            [ "$i" = 1 ] && say "⏳ 收到同意，CI 測試還在跑（\`${sha:0:7}\`），通過後會自動合併。"
+            sleep 30
+          done
+          if [ "$st" != completed ] || [ "$co" != success ]; then
+            say "⚠️ 沒有合併：CI 測試未通過或逾時（狀態：$st / $co）。修好後等詢問留言出現，再回覆 **同意**。"
+            exit 1
+          fi
+
+          # 等 GitHub 算出能不能合併
+          for i in $(seq 1 10); do
+            m=$(gh api "repos/$REPO/pulls/$PR" --jq .mergeable)
+            [ "$m" != null ] && break; sleep 5
+          done
+          if [ "$m" != true ]; then
+            say "⚠️ 沒有合併：這個 PR 跟 main 有衝突，請先解決衝突。"
+            exit 1
+          fi
+
+          if ! gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=merge -f sha="$sha" > /dev/null; then
+            say "⚠️ 合併失敗（可能剛好有新 commit 推上來）。請等新的詢問留言出現再回覆 **同意**。"
+            exit 1
+          fi
+
+          # 用 GITHUB_TOKEN 合併不會自動觸發 push 部署，所以另外啟動 Pages 部署
+          gh workflow run pages.yml -R "$REPO" --ref main
+          sleep 10
+          url=$(gh run list -R "$REPO" --workflow pages.yml --branch main --event workflow_dispatch --limit 1 --json url --jq '.[0].url')
+          say "🚀 已合併進 main（\`${sha:0:7}\`），GitHub Pages 部署中：$url
+          約 2～3 分鐘後上線：https://yuan-5149.github.io/fire-command-training/"

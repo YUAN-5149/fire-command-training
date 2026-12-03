@@ -19,6 +19,7 @@ https://github.com/YUAN-5149/fire-command-training
 3. 完成相關檢查，區分程式測試、畫面驗證與現地量測。未取得證據的項目保留待驗證。
 4. 推送分支並開 PR；正文包含成果、驗證、限制與下一步，方便另一方接手。
 5. 合併前核對最新 `main`，解決差異，不使用強制推送覆蓋共用歷史。合併與發布依使用者授權。
+   - 發布流程（`.github/workflows/merge-on-approval.yml`）：PR 的 CI 通過後，機器人在 PR 留言詢問是否合併上線；repo 擁有者留言「同意」後自動合併進 `main` 並部署 GitHub Pages。助理不要代替使用者留言「同意」。
 6. 維護 `XINYI-STREETSCENE-PROGRESS.md` 與相關交接紀錄，記載實際版本、修改範圍、已完成／待驗證／待辦。
 
 ## 2026-10-08 接手狀態（歷史快照）
