@@ -1,5 +1,5 @@
-import {createSongzhiStreet} from './xinyi-songzhi-street.js?v=songzhi-20261203';
-import {roadReviewSites} from './xinyi-road-review.js?v=songzhi-review-20261203';
+import {createMappedStreetSurfaces} from './xinyi-songzhi-street.js?v=songren-20261203';
+import {roadReviewSites} from './xinyi-road-review.js?v=songren-20261203';
 import {createEocSidewalks} from './xinyi-eoc-sidewalks.js?v=hedge-20261202';
 import {createShortGrass,createLawnGrass,installGrassShaderFallback} from './xinyi-short-grass.js?v=lawn-tiles-20261104';
 import {loadTreeAssets,createRealisticTrees} from './xinyi-realistic-trees.js?v=hedge-20261202';
@@ -215,8 +215,8 @@ else{
  poles.forEach((p,i)=>{const [x,z]=project(p.lon,p.lat);place(sig,i,x,ground.at(x,z),z,.12,3,.12);});
  for(const m of [pole,head,trunk,crown,sig]){m.castShadow=true;scene.add(m);}
 }
-const songzhiStreet=createSongzhiStreet({T,scene,laneMesh,laneData,features:navigationFeatures,green:furniture?.green??[],furnitureGreenMesh});
-$('songzhiDetail').onchange=()=>songzhiStreet?.setVisible($('songzhiDetail').checked);$('songzhiStatus').textContent=songzhiStreet?'松智路圖資鋪面 '+songzhiStreet.stats.pavingTriangles+' 面；排除綠色覆蓋層蓋住既有車道，保留原標線。磚型、尺寸、綠帶與道路實際對位待核對。':'松智路資料未完整載入，保留原畫面。';
+const mappedStreetSurfaces=createMappedStreetSurfaces({streetNames:['松智路','松仁路'],T,scene,laneMesh,laneData,features:navigationFeatures,green:furniture?.green??[],furnitureGreenMesh});
+$('songzhiDetail').onchange=()=>mappedStreetSurfaces?.setVisible($('songzhiDetail').checked);$('songzhiStatus').textContent=mappedStreetSurfaces?'松智路／松仁路圖資鋪面 '+mappedStreetSurfaces.stats.pavingTriangles+' 面；排除綠色覆蓋層蓋住既有車道，保留原標線。磚型、尺寸、綠帶與道路實際對位待核對。':'逐街鋪面資料未完整載入，保留原畫面。';
 const glow=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(lampGlow,3)),new T.PointsMaterial({color:'#ffd9a0',size:3.2,transparent:true,opacity:.75,depthWrite:false,map:canvasTexture(64,(g,s)=>{const r=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);r.addColorStop(0,'#fff');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,s,s);})}));
 glow.visible=false;scene.add(glow);
 

@@ -116,3 +116,6 @@ node --no-warnings --experimental-loader ./tests/three-loader.mjs tests/xinyi-st
 松智路圖資試作可在設定切換北望、南望、東側、西側；網址使用 review=roads&road=松智路&facing=north（或south/east/west）。畫面仍待驗證。
 
 2026-12-03發布前補驗：松智路桌面四向、修正比較與返回人物視角已操作確認；現況照片、尺寸與手機效能仍待驗證。
+
+### 松仁路第一批（2026-12-03）
+延伸既有人行道鋪面、綠色層車道排除及四向檢視，與松智共用比較開關。來源位置及高程保持；原推估車道線與樹位對位、現況尺寸及手機效能仍待核對。詳 [紀錄](docs/elevation-reviews/songren-surface-20261203.md)。
