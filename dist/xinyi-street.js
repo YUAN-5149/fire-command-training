@@ -1,3 +1,4 @@
+import {createSongzhiStreet} from './xinyi-songzhi-street.js?v=songzhi-20261203';
 import {roadReviewSites} from './xinyi-road-review.js?v=roads-20261202';
 import {createEocSidewalks} from './xinyi-eoc-sidewalks.js?v=hedge-20261202';
 import {createShortGrass,createLawnGrass,installGrassShaderFallback} from './xinyi-short-grass.js?v=lawn-tiles-20261104';
@@ -198,7 +199,9 @@ if(paintStatus)paintStatus.textContent=roadNetwork&&curbData?'全區路網 '+roa
 const lampGlow=[],lampHeads=[];
 // 全區街道設施（xinyi-furniture.js）：市府路燈、OSM 路樹、號誌、消防栓、公車亭、草地；載入失敗時用下方原本的中心 250 m 設施。
 const furniture=await fetch('assets/street-furniture-xinyi.json?v=2').then(r=>r.ok?r.json():null).catch(()=>null);
-if(furniture){const f=addFurnitureToScene({T,scene,data:reviewEocGreen(furniture,landmarks.find(a=>a.key==='eoc')),ground});lampHeads.push(f.headMat);lampGlow.push(...f.glow);}
+let furnitureGreenMesh=null;
+if(furniture){const f=addFurnitureToScene({T,scene,data:reviewEocGreen(furniture,landmarks.find(a=>a.key==='eoc')),ground});lampHeads.push(f.headMat);lampGlow.push(...f.glow);furnitureGreenMesh=f.group.getObjectByName('furniture green');}
+
 else{
  const dummy=new T.Object3D(),place=(inst,i,x,y,z,sx,sy,sz)=>{dummy.position.set(x,y,z);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);};
  const cyl=new T.CylinderGeometry(.5,.5,1,10).translate(0,.5,0),box=new T.BoxGeometry(1,1,1).translate(0,.5,0),ball=new T.SphereGeometry(.5,14,10).translate(0,.5,0);
@@ -211,6 +214,8 @@ else{
  poles.forEach((p,i)=>{const [x,z]=project(p.lon,p.lat);place(sig,i,x,ground.at(x,z),z,.12,3,.12);});
  for(const m of [pole,head,trunk,crown,sig]){m.castShadow=true;scene.add(m);}
 }
+const songzhiStreet=createSongzhiStreet({T,scene,laneMesh,laneData,features:navigationFeatures,green:furniture?.green??[],furnitureGreenMesh});
+$('songzhiDetail').onchange=()=>songzhiStreet?.setVisible($('songzhiDetail').checked);$('songzhiStatus').textContent=songzhiStreet?'松智路圖資鋪面 '+songzhiStreet.stats.pavingTriangles+' 面；排除綠色覆蓋層蓋住既有車道，保留原標線。磚型、尺寸、綠帶與道路實際對位待核對。':'松智路資料未完整載入，保留原畫面。';
 const glow=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(lampGlow,3)),new T.PointsMaterial({color:'#ffd9a0',size:3.2,transparent:true,opacity:.75,depthWrite:false,map:canvasTexture(64,(g,s)=>{const r=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);r.addColorStop(0,'#fff');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,s,s);})}));
 glow.visible=false;scene.add(glow);
 
