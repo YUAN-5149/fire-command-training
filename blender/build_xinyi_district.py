@@ -320,6 +320,7 @@ SPEC = {  # kind: (材質, 預設色, 邊數, 粗糙度, 金屬度, 透明度)
     'ac': ('AC unit', '#e4e2da', 4, .6, 0, 1), 'grille': ('Iron grille', '#a3a69e', 4, .8, .2, .85),
     'tank': ('Water tank', '#c8ccd0', 10, .3, .6, 1), 'shed': ('Rooftop shed', '#9aa2a4', 4, .7, .3, 1),
     'sign': ('Shop sign', '#d7262b', 4, .5, 0, 1), 'plant': ('Balcony plant', '#557a3a', 4, .9, 0, 1),
+    'hood': ('Window rain hood', '#a7aca9', 4, .5, .3, .9), 'hsign': ('Horizontal shop sign', '#d7262b', 4, .5, 0, 1),
     'pole': ('Lamp pole', '#6e7477', 8, .6, .3, 1), 'head': ('Lamp head', '#d9dedc', 4, .5, 0, 1),
     'sigPole': ('Signal pole', '#8c9597', 8, .5, .4, 1), 'sigArm': ('Signal arm', '#8c9597', 4, .5, .4, 1),
     'sigBox': ('Signal box', '#1d2022', 4, .6, 0, 1), 'sigLamp': ('Signal lamp', '#2a2d2f', 4, .4, 0, 1),
@@ -647,7 +648,7 @@ def main():
         return False
     props = dict(scene['props'])
     props.pop('shed', None)
-    for k in ('ac', 'grille', 'sign'):
+    for k in ('ac', 'grille', 'sign', 'hood', 'hsign'):
         props[k] = [p for p in props.get(k, []) if not near_detail(p[0], p[1])]
     tanks = []
     for t in props.get('tank', []):

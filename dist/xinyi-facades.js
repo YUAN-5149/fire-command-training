@@ -92,7 +92,8 @@ export function buildFacadeBatch(buildings,styles,overrides,opts={}){
 //   facesStreet(x,z) 判斷牆外是否為道路（招牌只掛臨街面）；project 為經緯度轉本地。
 // skipWall(b,k)：精細立面的牆不放方塊冷氣／鐵窗／招牌；shed(b,style)：屋頂鐵皮加蓋高度（有加蓋時不放舊的方塊鐵皮屋，水塔墊高）
 export function facadeProps(buildings,styles,{project,facesStreet=()=>true,max=30000,overrides=null,skipWall=null,shed:shedOf=null,faceOf=null,weather=null}){
- const ac=[],tank=[],shed=[],sign=[],grille=[],plant=[];
+ const ac=[],tank=[],shed=[],sign=[],grille=[],plant=[],hood=[],hsign=[];
+ const HOOD=['#a7aca9','#8f9894','#5f8f7a','#6f8fb0','#9a7a5c'];
  const SIGN=['#d7262b','#f2c230','#f5f5f0','#2563b8','#1f8a4c','#e86a1c','#c2185b'];
  for(const b of buildings){
   const s=styleOf(styles,b,overrides),seed=hash(b.id),residential=s.style<=STYLE.TOWER,nid=typeof b.id==='number'?b.id:Math.floor(seed*1e6),spec=s.faces??faceSpec(null,s.style),wg=previewWeather(s,weather);
@@ -114,8 +115,15 @@ export function facadeProps(buildings,styles,{project,facesStreet=()=>true,max=3
      continue;}
     if(r<acP&&ac.length<max){const [x,z]=at((i+.5)*bay+(r<.11?.9:-.9),.33);ac.push({x,y:a[2]+f*floorH+floorH*.18,z,ry,sx:.8,sy:.55,sz:.42,c:r<.06?'#c9c7bf':'#e4e2da'});}
     // 老公寓鐵窗：凸出牆面的格柵箱
+    // 第 3 階段：窗戶雨遮（老公寓與住宅大樓的一般窗格面，約四成五的窗；鋁板、綠色或藍色採光板、鏽色，示意）。
+    // 老公寓有鐵窗的窗位不另加（鐵窗本身有頂蓋）。
+    const rh=hash(nid*71+k*13+f*29+i);
+    if(fc===0&&s.style<=STYLE.MID&&rh<.45&&!(s.style===STYLE.OLD&&r>.35)&&hood.length<max){const [x,z]=at((i+.5)*bay,.27);hood.push({x,y:a[2]+f*floorH+floorH*.9,z,ry,sx:bay*.74,sy:.05,sz:.54,c:HOOD[Math.floor(hash(nid+i*3+f)*HOOD.length)]});}
     if(s.style===STYLE.OLD&&fc===0&&r>.35&&grille.length<max){const [x,z]=at((i+.5)*bay,.22);grille.push({x,y:a[2]+f*floorH+floorH*.58,z,ry,sx:bay*.66,sy:floorH*.56,sz:.44,c:hash(nid+i)<.4?'#7a5f4a':'#a3a69e'});}
    }
+   // 第 3 階段：二樓橫式招牌（臨街店面、兩層以上；每 4.5 m 一段，約五成五有招牌，夜間發光；示意）。
+   if(s.shop&&street&&s.style<=STYLE.OFFICE&&s.signs!==false&&h>floorH*1.8&&(faceOf?faceOf(b,k)==='front':true)){const nSeg=Math.max(1,Math.floor(w/4.5)),sw=w/nSeg;
+    for(let i=0;i<nSeg;i++){const r=hash(nid*43+k*19+i);if(r>.55||hsign.length>=max)continue;const [x,z]=at((i+.5)*sw,.12);hsign.push({x,y:a[2]+floorH+.12,z,ry,sx:sw*.92,sy:.95+r*.4,sz:.2,c:SIGN[Math.floor(hash(nid*7+i)*SIGN.length)]});}}
    if(s.shop&&street&&s.style<=STYLE.OFFICE&&s.signs!==false)for(let i=0;i<Math.max(1,Math.floor(w/7));i++){
     const r=hash(nid*17+k*5+i),[x,z]=at((i+.5)*w/Math.max(1,Math.floor(w/7)),.95);
     if(sign.length<max)sign.push({x,y:a[2]+floorH*(1.15+r*.6)+1.4,z,ry,sx:.16,sy:2.4+r*1.6,sz:.82,c:SIGN[Math.floor(r*SIGN.length)]});
@@ -131,7 +139,7 @@ export function facadeProps(buildings,styles,{project,facesStreet=()=>true,max=3
    }
   }
  }
- return {ac,tank,shed,sign,grille,plant};
+ return {ac,tank,shed,sign,grille,plant,hood,hsign};
 }
 
 // ---- three.js
@@ -291,7 +299,7 @@ export function addFacadeProps(T,scene,props){
  // 招牌依各自顏色發光（instanceColor 併入 vColor）
  signMat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n#if defined(USE_COLOR)||defined(USE_INSTANCING_COLOR)\ntotalEmissiveRadiance*=vColor.rgb;\n#endif');};
  const mats={ac:new T.MeshStandardMaterial({roughness:.6}),tank:new T.MeshStandardMaterial({roughness:.3,metalness:.6}),
-  shed:new T.MeshStandardMaterial({roughness:.7,metalness:.3}),sign:signMat,grille:new T.MeshStandardMaterial({roughness:.8,transparent:true,opacity:.82}),plant:new T.MeshStandardMaterial({roughness:.9})};
+  shed:new T.MeshStandardMaterial({roughness:.7,metalness:.3}),sign:signMat,grille:new T.MeshStandardMaterial({roughness:.8,transparent:true,opacity:.82}),plant:new T.MeshStandardMaterial({roughness:.9}),hood:new T.MeshStandardMaterial({roughness:.5,metalness:.3,transparent:true,opacity:.88}),hsign:signMat};
  const m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),c=new T.Color(),up=new T.Vector3();
  for(const [kind,list] of Object.entries(props)){
   if(!list.length)continue;
