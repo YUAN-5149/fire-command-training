@@ -7,7 +7,7 @@
 // 牆腳最低高程（上層退縮量體保留相對高度）；街道設施高度原本即為離地高。
 import fs from 'node:fs';
 import {project,nearestStreet} from '../dist/xinyi-street-world.js';
-import {styleOf,facadeProps,overrideIndex,applyFills} from '../dist/xinyi-facades.js';
+import {styleOf,facadeProps,overrideIndex,applyFills,classifyWalls,faceCode,faceSpec,previewWeather} from '../dist/xinyi-facades.js';
 import {furnitureParts} from '../dist/xinyi-furniture.js';
 import {kitPlacements} from '../dist/facade-kits.js';
 import {detailWalls} from '../dist/xinyi-shophouse.js';
@@ -18,24 +18,27 @@ const district=read('district-xinyi.json'),styles=read('building-styles-xinyi.js
 const overrideData=read('building-overrides-xinyi.json'),overrides=overrideIndex(overrideData);
 applyFills(overrideData,district);
 const r2=v=>Math.round(v*100)/100;
+// 第 2 階段外牆（逐街精修 P2）：與網頁相同的牆面分類（臨街／側牆／背面），Blender 依代碼畫側牆少窗與背面鐵窗陽台。
+const facesStreet=(x,z)=>!!nearestStreet(streets.features,x,z,9),faceOf=classifyWalls(district.buildings,{project,facesStreet});
 const buildings=[],baseOf=new Map();
 for(const b of district.buildings){
  if(!b.walls.length)continue;
  const s=styleOf(styles,b,overrides),base=Math.min(...b.walls.map(w=>Math.min(w.a[2],w.b[2]))),top=Math.max(...b.walls.map(w=>w.h));
  baseOf.set(b.id,base);
  // 第 7 欄：臨街牆（牆中點往外 4 m 處 10 m 內有具名道路），Blender 精細立面只做臨街牆
- const walls=b.walls.map(({a,b:e,h,n,w})=>{const [ax,az]=project(a[0],a[1]),[bx,bz]=project(e[0],e[1]);const mx=(ax+bx)/2+n[0]*4,mz=(az+bz)/2-n[1]*4;return [r2(ax),r2(-az),r2(bx),r2(-bz),r2(a[2]-base),r2(h),w>=3&&nearestStreet(streets.features,mx,mz,10)?1:0];});
+ // 第 8 欄：牆面型式代碼（0 一般窗格、1 側牆少窗、2 側牆無窗、3 背面鐵窗陽台；faceCode 依精修資料或預設 faceSpec）
+ const spec=s.faces??faceSpec(null,s.style);
+ const walls=b.walls.map(({a,b:e,h,n,w},k)=>{const [ax,az]=project(a[0],a[1]),[bx,bz]=project(e[0],e[1]);const mx=(ax+bx)/2+n[0]*4,mz=(az+bz)/2-n[1]*4;return [r2(ax),r2(-az),r2(bx),r2(-bz),r2(a[2]-base),r2(h),w>=3&&nearestStreet(streets.features,mx,mz,10)?1:0,faceCode(faceOf(b,k),spec)];});
  const roofs=[];for(const p of b.roofs){const [x,z]=project(p[0],p[1]);roofs.push(r2(x),r2(-z),r2(p[2]-base));}
  const o=overrides[b.id]?{name:s.name,variant:s.variant||0,bay:s.bay,win:s.win,podium:s.podium,glass:s.glass}:null;
- buildings.push({id:b.id,style:s.style,shop:s.shop,colour:s.colour,levels:s.levels,floorH:r2(Math.max(2.8,Math.min(5,top/Math.max(1,s.levels)))),walls,roofs,override:o,refined:!!overrides[b.id]});
+ buildings.push({id:b.id,style:s.style,shop:s.shop,colour:s.colour,levels:s.levels,weather:previewWeather(s),floorH:r2(Math.max(2.8,Math.min(5,top/Math.max(1,s.levels)))),walls,roofs,override:o,refined:!!overrides[b.id]});
 }
 // 立面小物件的高度是絕對高程，逐棟減掉該棟牆腳高程；招牌只掛臨街面（與網頁相同的判斷）。
-const facesStreet=(x,z)=>!!nearestStreet(streets.features,x,z,9);
 const props={};
 for(const b of district.buildings){
  if(!b.walls.length)continue;
  const base=baseOf.get(b.id);
- for(const [k,list] of Object.entries(facadeProps([b],styles,{project,facesStreet,overrides})))(props[k]??=[]).push(...list.map(p=>({...p,y:p.y-base})));
+ for(const [k,list] of Object.entries(facadeProps([b],styles,{project,facesStreet,overrides,faceOf})))(props[k]??=[]).push(...list.map(p=>({...p,y:p.y-base})));
 }
 // 立面構件（facade-kits.js）：與網頁相同的擺放；臺北街屋精細立面已處理的牆略過。
 // 每筆 [沿牆 x, 沿牆 y, 外法線 x, 外法線 y, 樓高縮放, x, y, z]（Blender 座標，z 減該棟牆腳高程）

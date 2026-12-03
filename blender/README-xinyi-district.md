@@ -31,7 +31,9 @@
     node scripts/export-scene-props.mjs <props.json>
     blender -b -P blender/build_xinyi_district.py -- --repo <repo> --props <props.json> [--center LON,LAT --radius M]
 
-- `export-scene-props.mjs` 用網頁同一份模組輸出建物與所有小物件，Blender 端不重寫規則。
+- `export-scene-props.mjs` 用網頁同一份模組輸出建物與所有小物件，Blender 端不重寫規則（需 `node --experimental-loader ./tests/three-loader.mjs` 執行）。
+- 第 2 階段外牆（2026-12-02）：每面牆第 8 欄為牆面代碼（0 一般、1 側牆少窗、2 側牆無窗、3 背面鐵窗陽台，與 `dist/xinyi-facades.js` 的 `classifyWalls`／`faceCode` 相同），材質節點據此畫側牆小窗、背面陽台內凹＋玻璃＋直條鐵窗，並在側牆／背面不畫店面；小物件多了陽台盆栽 `plant`。斑駁等級 3（補漆、白華）尚未同步。預覽：`--only p2_rear_lane,p2_block_aerial`。
+- 引擎名稱：Blender 4.2–4.x 為 `BLENDER_EEVEE_NEXT`、5.x 為 `BLENDER_EEVEE`，腳本兩者皆可。
 - 立面材質用節點畫窗格：UV（公尺）配上每面的 `floorh`、`shop` 屬性。
 - 輸出 `blender/assets/xinyi-district.glb`（Draco，約 3 MB）、`blender/preview/xinyi-district_*.png`；
   `blender/xinyi-district.blend` 約 60 MB，不放進倉庫，需要時重跑。整區建置＋四張渲染約 7 分鐘。
