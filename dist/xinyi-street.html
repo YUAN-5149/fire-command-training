@@ -152,6 +152,7 @@
     <p class="note"><a href="https://www.historygis.udd.gov.taipei/urban/?id=B5775BBE" target="_blank" rel="noopener">影像來源：臺北市政府都市發展局</a>。已核對可辨識的影像外框，非現地量測；遮蔽、褪色及模糊位置仍可能漏辨。</p>
     <p id="zebraStatus" class="note" role="status">載入人行穿越道…</p>
     <label>樹木外觀<select id="treeAppearance" disabled><option value="auto">原樹位混合樣式（含六種茂密樹形）</option><option value="dense-dome">茂密圓頂（示意預覽）</option><option value="dense-umbrella">茂密傘冠（示意預覽）</option><option value="dense-column">茂密直立（示意預覽）</option><option value="dense-low">茂密低冠（示意預覽）</option><option value="dense-broad">茂密展冠（示意預覽）</option><option value="dense-rounded">茂密團簇（示意預覽）</option><option value="cherry">櫻花樹（花期示意預覽）</option><option value="terminalia">小葉欖仁（示意預覽）</option><option value="banyan-species">榕樹（示意預覽）</option><option value="taiwan-goldenrain">台灣欒樹（花果示意預覽）</option></select></label>
+    <label><input type="checkbox" id="songrenAlignment" checked> 松仁路158號附近標線與樹位校正</label><p class="note" id="songrenAlignmentStatus">等待局部街景校正資料…</p>
     <label><input type="checkbox" id="songzhiDetail" checked> 逐街人行道與綠帶覆蓋修正（松智路／松仁路）</label><p class="note" id="songzhiStatus">等待逐街鋪面資料…</p>
     <label>道路四向檢視（松智路／松仁路） <select id="roadFacing"><option value="original">原視角</option><option value="north">北望</option><option value="south">南望</option><option value="east">東側</option><option value="west">西側</option></select></label>
     <label>道路檢視位置 <select id="roadReviewSelect"></select></label><p class="note">道路與標線已依共同地形分段貼合。保留原路線、寬度與高程資料；現地尺寸與標線類型仍依原核對狀態。</p>
@@ -210,6 +211,6 @@ addEventListener('error',function(e){fail(e.message||'檔案無法讀取：'+(e.
 addEventListener('unhandledrejection',function(e){fail(e.reason&&e.reason.message||e.reason);});
 setTimeout(function(){if(!document.getElementById('loading').hidden){var s=document.getElementById('loadStep');s.textContent+='（載入時間較長，手機或網路較慢時可能需要 1 分鐘以上）';}},30000);})();
 </script>
- <script type="module" src="xinyi-street.js?v=songren-20261203"></script>
+ <script type="module" src="xinyi-street.js?v=alignment-20261203"></script>
 </body>
 </html>

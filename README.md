@@ -119,3 +119,5 @@ node --no-warnings --experimental-loader ./tests/three-loader.mjs tests/xinyi-st
 
 ### 松仁路第一批（2026-12-03）
 延伸既有人行道鋪面、綠色層車道排除及四向檢視，與松智共用比較開關。來源位置及高程保持；原推估車道線與樹位對位、現況尺寸及手機效能仍待核對。詳 [紀錄](docs/elevation-reviews/songren-surface-20261203.md)。
+
+松仁路158號附近標線與樹列局部校正（2026-12-03）：[證據、範圍與待核對項目](docs/elevation-reviews/songren-alignment-20261203.md)。屬60m試作，未代表全路精確對位。

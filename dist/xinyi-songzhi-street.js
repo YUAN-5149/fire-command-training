@@ -27,3 +27,4 @@ function setVisible(v){if(mesh)mesh.visible=!!v;for(const c of changes)c.mesh.ge
 // stacking two owners of the same green mesh when a second street is added.
 export const songzhiCorridor=features=>streetCorridor(features,['松智路']);
 export const createSongzhiStreet=options=>createMappedStreetSurfaces({...options,streetNames:['松智路']});
+export {trimGeometry as trimSurfaceGeometry};
