@@ -1,7 +1,5 @@
-# Claude 接手指引
+# 共同編輯接手
 
-請先讀本儲存庫的 `AGENTS.md` 與 `COLLABORATION.md`，並遵循使用者最新要求。
+先讀 [AGENTS.md](AGENTS.md) 與 [PROJECT-MEMORY.md](PROJECT-MEMORY.md)。街道地坪、高差及人物通行工作須遵守 [階梯／斜坡與步行規則](docs/street-elevation-walkability-rules.md)，並使用 [提醒範本](docs/templates/street-elevation-review.md)。當次使用者明確指示優先；保留已確認設定及未驗證狀態。
 
-共編基準是 GitHub `main`，不是舊的附件或 Sites 本機快照。開工前同步最新程式，在自己的 `claude/<工作名稱>` 分支修改，保留 Codex 及其他人的成果；完成後以 PR 交接。
-
-目前優先：信義區松智路周邊逐棟實景外牆、店面與騎樓。未量測尺寸維持待驗證，詳細進度見 `XINYI-STREETSCENE-PROGRESS.md`。
+分支、PR 交接與 GitHub Pages 交付規則見 [AGENTS.md](AGENTS.md) 的「Codex／Claude 共編規則」與 [COLLABORATION.md](COLLABORATION.md)。

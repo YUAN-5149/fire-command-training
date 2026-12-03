@@ -21,7 +21,9 @@ https://github.com/YUAN-5149/fire-command-training
 5. 合併前核對最新 `main`，解決差異，不使用強制推送覆蓋共用歷史。合併與發布依使用者授權。
 6. 維護 `XINYI-STREETSCENE-PROGRESS.md` 與相關交接紀錄，記載實際版本、修改範圍、已完成／待驗證／待辦。
 
-## 目前接手狀態
+## 2026-10-08 接手狀態（歷史快照）
+
+> 以下為建立共編時的狀態，已過時；目前進度以 [PROJECT-MEMORY.md](PROJECT-MEMORY.md) 與最新 `main` 為準。
 
 基準提交：`831d3ac62a5eff1db6393dc9b1c3724366907706`。
 其 [Pages 工作流程](https://github.com/YUAN-5149/fire-command-training/actions/runs/37749575266) 已成功。
@@ -34,4 +36,4 @@ https://github.com/YUAN-5149/fire-command-training
 
 ## 可貼給另一位助理
 
-> 請接續 GitHub YUAN-5149/fire-command-training。先同步最新 main，閱讀 AGENTS.md、COLLABORATION.md、MASTER-SPEC.md 與 XINYI-STREETSCENE-PROGRESS.md。延續原專案，在自己的功能分支修改並以 PR 交接；保留另一位助理已合併的成果。優先製作信義區，未量測項目維持待驗證。
+> 請接續 GitHub YUAN-5149/fire-command-training。先同步最新 main，閱讀 AGENTS.md、PROJECT-MEMORY.md、COLLABORATION.md、MASTER-SPEC.md 與 XINYI-STREETSCENE-PROGRESS.md。延續原專案，在自己的功能分支修改並以 PR 交接；保留另一位助理已合併的成果。優先製作信義區，未量測項目維持待驗證。
