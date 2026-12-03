@@ -16,7 +16,13 @@ export function roadReviewSites(features,ground){
   if(!best)continue;
   const {a,b,length,id}=best,dx=(b[0]-a[0])/length,dz=(b[1]-a[1])/length,x=(a[0]+b[0])/2,z=(a[1]+b[1])/2;
   const eye=[x-dx*20,ground.at(x-dx*20,z-dz*20)+17,z-dz*20],target=[x+dx*10,ground.at(x+dx*10,z+dz*10)+.3,z+dz*10];
-  sites.push({name,id,x,z,eye,target});
+  const site={name,id,x,z,eye,target};
+  if(name==='松智路')site.views=songzhiReviewPoses(site,ground);
+  sites.push(site);
  }
  return sites;
 }
+
+// Four camera poses around the existing road center. Side views keep the eye above the road,
+// rather than placing it 20m sideways inside an adjacent building. No actor is relocated.
+export function songzhiReviewPoses(site,ground){const {x,z}=site;const pose=(ex,ez,tx,tz)=>({eye:[ex,ground.at(ex,ez)+17,ez],target:[tx,ground.at(tx,tz)+.3,tz]});return {north:pose(x,z+20,x,z-10),south:pose(x,z-20,x,z+10),east:pose(x,z,x+20,z),west:pose(x,z,x-20,z)};}
