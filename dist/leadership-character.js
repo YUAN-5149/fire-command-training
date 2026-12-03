@@ -1,11 +1,11 @@
-import {CREW_MODEL_URL,loadCrewTemplate} from './crew-character.js?v=runtime-20261023';
+import {CREW_MODEL_URL,loadCrewTemplate} from './crew-character.js?v=lite-20261203';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {attachCommanderCharacter} from './commander-character.js?v=runtime-20261023';
+import {attachCommanderCharacter} from './commander-character.js?v=lite-20261203';
 
 export const LEADERSHIP_MODELS={
  '小隊長':{url:CREW_MODEL_URL,name:'Squad_Leader_Navy_v03'},
- '分隊長':{url:new URL('./assets/station-chief-navy-v01.glb',import.meta.url),name:'Station_Chief_Navy_v01'},
- '大隊長':{url:new URL('./assets/division-chief-crimson-v02.glb',import.meta.url),name:'Division_Chief_Crimson_v02'}
+ '分隊長':{url:new URL('./assets/station-chief-navy-v01-lite.glb',import.meta.url),name:'Station_Chief_Navy_v01'},
+ '大隊長':{url:new URL('./assets/division-chief-crimson-v02-lite.glb',import.meta.url),name:'Division_Chief_Crimson_v02'}
 };
 const templates=new Map();
 function loadTemplate(url){
