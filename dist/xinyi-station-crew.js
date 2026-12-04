@@ -20,7 +20,8 @@ export function createStationCrew({scene,createPerson,ground,colliders,spawn}){
  function update(dt,{mode,truck,leader,blockers=[]}){dt=Math.max(0,Math.min(dt,.1));frameDt=dt;
   if(mode==='drive'&&!driving)board(truck);else if(mode!=='drive'&&driving)disembark(truck,leader);
   if(mode==='interior'){for(const p of people)draw(p);return;}// Outdoors crew wait; existing indoor teams retain their own tasks.
-  if(driving){const next=people.find(p=>p.phase==='boarding');if(next){const target=next.route[0];if(step(next,target,dt,[...blockers,...people.filter(p=>p!==next&&p.root.visible).map(p=>[p.x,p.z,.27])])){next.route.shift();if(!next.route.length){next.phase='riding';draw(next);}}}return;}
+  if(driving){// 全員同時走向車側上車（同側前後排隊，彼此不重疊）。
+   for(const next of people.filter(p=>p.phase==='boarding')){const target=next.route[0];if(step(next,target,dt,[...blockers,...people.filter(p=>p!==next&&p.root.visible).map(p=>[p.x,p.z,.27])])){next.route.shift();if(!next.route.length){next.phase='riding';draw(next);}}}return;}
   if(Math.hypot(leader.x-lastLeader.x,leader.z-lastLeader.z)>.75){trail.push({x:leader.x,z:leader.z});lastLeader={x:leader.x,z:leader.z};if(trail.length>1000){trail.shift();for(const p of people)p.cursor=Math.max(0,p.cursor-1);}}
   for(const p of people){if(p.phase!=='follow'){draw(p);continue;}if(p.route.length){if(step(p,p.route[0],dt,blockers))p.route.shift();continue;}
    // Follow the commander's recorded walking route. Collisions always apply; no stuck-time teleport.

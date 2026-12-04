@@ -21,8 +21,9 @@ for(const [file,pose,inside] of [['geo-fire-engine.glb',spawn.truck,true],['aeri
  model.rotation.y=-Math.PI/2;const b=new T.Box3().setFromObject(model);assert(b.max.x-b.min.x<4.35);assert(b.max.y<4.27,'stowed vehicle fits open shutter housing');assert.equal(b.max.z-b.min.z<9.95,inside);
 }
 const update=(mode,leader=spawn,blockers=[...aerial.circles(),...[-2.4,0,2.4].map(o=>[truck.x-Math.sin(truck.heading)*o,truck.z-Math.cos(truck.heading)*o,1.45])])=>team.update(.05,{mode,truck,leader,blockers});
-for(let i=0;i<1200&&!team.readyToDrive();i++){update('drive');for(const p of team.people)if(p.root.visible)assert(!colliders.resolve(p.x,p.z,.23).hit,'NPC always outside garage walls');}
-assert(team.readyToDrive(),team.status());assert.equal(team.circles().length,0,'passengers are not road obstacles');assert(team.people.every(p=>!p.root.visible));
+{const start=team.people.map(p=>[p.x,p.z]);for(let i=0;i<10;i++)update('drive');const moving=team.people.filter((p,i)=>Math.hypot(p.x-start[i][0],p.z-start[i][1])>.3).length;assert.equal(moving,4,'all crew start boarding together, not one by one');}
+let boardFrames=0;for(let i=0;i<1200&&!team.readyToDrive();i++){update('drive');boardFrames++;for(const p of team.people)if(p.root.visible)assert(!colliders.resolve(p.x,p.z,.23).hit,'NPC always outside garage walls');}
+assert(team.readyToDrive(),team.status());console.log(`  boarding took ${(boardFrames*.05+.5).toFixed(1)} s`);assert.equal(team.circles().length,0,'passengers are not road obstacles');assert(team.people.every(p=>!p.root.visible));
 update('walk');assert.equal(team.circles().length,4);for(let i=0;i<250;i++)update('walk');
 // Crew automatically follow on foot, then can reboard without replacing commander.
 const leader={x:spawn.x-Math.sin(spawn.heading)*18,z:spawn.z-Math.cos(spawn.heading)*18};const before=team.people[0].root.position.clone();for(let i=0;i<400;i++)update('walk',leader);assert(team.people[0].root.position.distanceTo(before)>5,'NPC follow autonomously');
