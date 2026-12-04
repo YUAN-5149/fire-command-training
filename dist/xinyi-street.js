@@ -61,7 +61,7 @@ import {project,buildHeightField,toLocal,linearColors,buildColliders,buildStreet
 // 高樓住宅標準層平面（ROOMFORM pp4）：模組一開始就載入，派遣時才不會因其他大型資源排隊而尚未就緒。
 let unitLayout=null;fetch('assets/roomform-pp4-floor.json?v=roomform-20261117').then(r=>r.ok?r.json():null).then(d=>{unitLayout=d;}).catch(()=>{});
 
-const $=id=>document.getElementById(id),step=t=>{$('loadStep').textContent=t;};
+const $=id=>document.getElementById(id),step=t=>{$('loadStep').textContent=t;window.loadProgress?.stage(t);};
 // 手機（觸控）：版面另套 body.touch（移植自 main 的手機版面），提示文字的鍵盤按鍵改成畫面按鈕名稱。
 const TOUCH=matchMedia('(pointer:coarse)').matches;document.body.classList.toggle('touch',TOUCH);
 const KEY_BTN={E:'上車／進入',Q:'警示燈',F:'水線',L:'雲梯',T:'任務',K:'檢傷',J:'後送管理',G:'供水',V:'瞄子',U:'裝備',X:'微開門',C:'蹲低',I:'熱顯像'};
@@ -1161,7 +1161,8 @@ addEventListener('pointerdown',()=>audio.unlock());
 for(const k of ['firefighter','gear','equipment','stretcher','capacity']){const el=$('load-'+k);el.value=settings.load[k];el.oninput=()=>{const v=+el.value;if(Number.isFinite(v)&&v>=0){settings.load[k]=v;saveSettings();renderLoad();}};}
 $('loadReset').onclick=()=>{settings.load={...DEFAULTS.load};for(const k of Object.keys(settings.load))$('load-'+k).value=settings.load[k];saveSettings();renderLoad();};
 renderLoad();
-$('loading').hidden=true;
+// 進度條跑到 100% 後才關閉載入畫面（約 0.5 秒）。
+if(window.loadProgress)window.loadProgress.finish(()=>{$('loading').hidden=true;});else $('loading').hidden=true;
 {const at=new URLSearchParams(location.search).get('at');if(at)goToLandmark(at);}
 // 測試用：以固定時間步推進模擬（不渲染）。
 const requestedRoad=new URLSearchParams(location.search).get('road');if(requestedRoad){const i=roadViews.findIndex(s=>s.name===requestedRoad);if(i>=0)$('roadReviewSelect').value=String(i);}const facing=new URLSearchParams(location.search).get('facing');if(['north','south','east','west'].includes(facing))$('roadFacing').value=facing;refreshRoadFacing();if(new URLSearchParams(location.search).get('review')==='roads')reviewRoads();

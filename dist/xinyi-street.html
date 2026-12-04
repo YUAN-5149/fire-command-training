@@ -4,12 +4,35 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>信義街景漫遊｜消防訓練</title>
-<link rel="stylesheet" href="xinyi-street.css?v=minimap-20261023">
+<link rel="stylesheet" href="xinyi-street.css?v=loadbar-20261204">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="loading"><b>信義街景載入中…</b><span id="loadStep">讀取官方建物量體</span></div>
+<div id="loading"><div class="load-card">
+ <b>信義街景載入中…</b>
+ <div class="load-road" role="progressbar" aria-label="街景載入進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loadBar">
+  <div class="load-track"><div id="loadFill"></div></div>
+  <div class="load-truck-wrap" id="loadTruckWrap"><svg id="loadTruck" viewBox="0 0 120 70" aria-hidden="true">
+  <g class="lt-body">
+   <rect x="22" y="9" width="62" height="5" rx="2.5" fill="#d9dde0"/><g stroke="#d9dde0" stroke-width="2"><line x1="30" y1="9" x2="30" y2="14"/><line x1="42" y1="9" x2="42" y2="14"/><line x1="54" y1="9" x2="54" y2="14"/><line x1="66" y1="9" x2="66" y2="14"/><line x1="78" y1="9" x2="78" y2="14"/></g>
+   <rect x="8" y="16" width="78" height="34" rx="7" fill="#e5322d"/>
+   <path d="M86 22h12q8 0 12 9l4 9v6q0 4-4 4H86z" fill="#e5322d"/>
+   <path d="M91 26h7q5 0 8 7l2 4H91z" fill="#bfe6ff" stroke="#8fc9ec" stroke-width="1"/>
+   <rect x="8" y="36" width="106" height="5" fill="#fff" opacity=".9"/>
+   <rect x="14" y="21" width="12" height="10" rx="2" fill="#b81f1b"/><rect x="31" y="21" width="12" height="10" rx="2" fill="#b81f1b"/><rect x="48" y="21" width="12" height="10" rx="2" fill="#b81f1b"/><rect x="65" y="21" width="12" height="10" rx="2" fill="#b81f1b"/>
+   <text x="47" y="48.6" font-size="7" font-weight="700" fill="#fff" text-anchor="middle" font-family="sans-serif">119</text>
+   <rect x="111" y="42" width="5" height="4" rx="1.5" fill="#ffd24a"/>
+   <circle cx="104" cy="31" r="1.6" fill="#2b2b2b"/>
+   <rect class="lt-beacon" x="90" y="17" width="10" height="5" rx="2.5" fill="#ff5a4f"/>
+  </g>
+  <g class="lt-wheel" style="transform-origin:28px 52px"><circle cx="28" cy="52" r="9" fill="#2a2e33"/><circle cx="28" cy="52" r="4" fill="#c9cfd3"/><rect x="27" y="44" width="2" height="16" fill="#5d646b"/></g>
+  <g class="lt-wheel" style="transform-origin:96px 52px"><circle cx="96" cy="52" r="9" fill="#2a2e33"/><circle cx="96" cy="52" r="4" fill="#c9cfd3"/><rect x="95" y="44" width="2" height="16" fill="#5d646b"/></g>
+ </svg></div>
+  <div class="load-flag" aria-hidden="true">🏁</div>
+ </div>
+ <div class="load-row"><span id="loadStep">讀取官方建物量體</span><strong id="loadPct">0%</strong></div>
+</div></div>
 <div id="error" hidden>3D場景無法啟動，請使用支援 WebGL 的瀏覽器重新開啟。</div>
 <header class="hud top">
  <div class="brand"><span class="badge">119</span><div><strong>信義街景漫遊</strong><small id="street">—</small><small id="stationCrewStatus">自動 NPC：隊員 3 名＋小隊長 1 名</small></div></div>
@@ -205,12 +228,28 @@
 <div id="stick" aria-hidden="true"><i></i></div>
 <div id="touchButtons"><button id="tSpray" hidden>出水</button><button id="tHose" hidden>水線</button><button id="tNozzle" hidden>瞄子</button><button id="tSupply" hidden>供水</button><button id="tAerial" hidden>雲梯</button><button id="tTriage" hidden>檢傷</button><button id="tEquip" hidden>裝備</button><button id="tSquad" hidden>分隊</button><button id="tBrake" hidden>煞車</button><button id="tSiren" hidden>警示燈</button><button id="tRun" type="button" aria-pressed="false" title="點一下切換跑步">跑步：關</button><button id="tEnter">上車</button></div>
 <script>
+// 載入進度條：依載入階段推進（各階段有上限，階段內依完成的檔案數與時間緩慢前進，不會停住也不會倒退），
+// 全部完成時跑到 100% 再關閉。xinyi-street.js 透過 window.loadProgress.stage()/finish() 回報。
+window.loadProgress=(function(){
+ var CAPS={'讀取官方建物量體與路網':30,'建立地形、建物與道路':55,'載入角色與消防車':85,'建立車流、行人與店面':96};
+ var p=0,cap=14,fin=null,last=performance.now(),bar=document.getElementById('loadBar'),fill=document.getElementById('loadFill'),truck=document.getElementById('loadTruckWrap'),pct=document.getElementById('loadPct');
+ function draw(){var v=Math.min(100,Math.floor(p));fill.style.width=p+'%';truck.style.setProperty('--p',p/100);pct.textContent=v+'%';bar.setAttribute('aria-valuenow',v);}
+ function tick(){var now=performance.now(),dt=Math.min(.5,(now-last)/1000);last=now;
+  if(fin){p=Math.min(100,p+Math.max(60,(100-p)*4)*dt);draw();if(p>=100){clearInterval(timer);var cb=fin;fin=null;setTimeout(cb,350);}return;}
+  p+=(cap-.5-p)*Math.min(1,dt*.35);if(p<0)p=0;draw();}
+ var timer=setInterval(tick,50);
+ try{new PerformanceObserver(function(list){var n=list.getEntries().length;if(!fin&&n)p+=(cap-.5-p)*Math.min(.6,.06*n);}).observe({type:'resource',buffered:true});}catch(e){}
+ return {stage:function(name){var c=CAPS[name];if(c&&c>cap){p=Math.max(p,cap-.5);cap=c;}},
+  finish:function(cb){cap=100;fin=cb||function(){};}};
+})();
+</script>
+<script>
 // 載入失敗時顯示原因，而不是一直停在「載入中」。版本號 ?v= 讓每次更新整套檔案一起重新下載，避免新舊檔案混用。
 (function(){var shown=false;function fail(msg){if(shown||document.getElementById('loading').hidden)return;shown=true;var e=document.getElementById('error');e.hidden=false;e.innerHTML='<b>街景載入失敗</b><span>'+String(msg).replace(/[<>&]/g,'')+'</span><span>請按 Ctrl+Shift+R（手機請關閉分頁後重新開啟）再試一次；若仍失敗，請截圖這個畫面。</span><button onclick="location.reload()">重新載入</button>';document.getElementById('loading').hidden=true;}
 addEventListener('error',function(e){fail(e.message||'檔案無法讀取：'+(e.target&&(e.target.src||e.target.href)||''));},true);
 addEventListener('unhandledrejection',function(e){fail(e.reason&&e.reason.message||e.reason);});
 setTimeout(function(){if(!document.getElementById('loading').hidden){var s=document.getElementById('loadStep');s.textContent+='（載入時間較長，手機或網路較慢時可能需要 1 分鐘以上）';}},30000);})();
 </script>
- <script type="module" src="xinyi-street.js?v=lite-20261203"></script>
+ <script type="module" src="xinyi-street.js?v=loadbar-20261204"></script>
 </body>
 </html>
