@@ -19,9 +19,24 @@ html,body{margin:0;height:100%;background:#0e141b;color:#e6edf3;font-family:"Not
 .vtools button:hover,.vcard:hover{border-color:#dca16d}
 .vtools button[aria-pressed="true"]{border-color:#dca16d;color:#ffc18e}
 .vhint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12px;color:#8b98a5;pointer-events:none}
-.vload{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,80%);text-align:center;font-size:14px;color:#c9d4de}
-.vload-bar{height:8px;border-radius:4px;background:#22303b;overflow:hidden;margin-bottom:8px}
-.vload-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e8692c,#ffc18e);transition:width .2s}
+.vload{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;padding:0 6%;background:#0e141bcc;font-size:14px;color:#c9d4de}
+.vload[hidden]{display:none}
+/* 載入進度條：消防車沿道路開到 100%（與首頁、信義街景同款） */
+.vload .load-road{position:relative;width:min(460px,100%);height:96px}
+.vload .load-track{position:absolute;left:0;right:0;bottom:0;height:12px;border-radius:6px;background:repeating-linear-gradient(90deg,#2b353c 0 18px,#36424a 18px 36px);box-shadow:inset 0 0 0 1px #45525a;overflow:hidden}
+#vLoadFill{height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#e5322d,#ff8a3d)}
+.vload .load-truck-wrap{--p:0;position:absolute;bottom:9px;left:calc(var(--p) * (100% - 122px));width:96px}
+#vTruckSvg{display:block;width:96px;height:auto;filter:drop-shadow(0 3px 2px rgba(0,0,0,.45))}
+#vTruckSvg .lt-wheel{animation:ltSpin .5s linear infinite}
+#vTruckSvg .lt-body{animation:ltBob .32s ease-in-out infinite alternate}
+#vTruckSvg .lt-beacon{animation:ltBlink .5s steps(1) infinite}
+.vload .load-flag{position:absolute;right:0;bottom:12px;font-size:22px;line-height:1}
+.vload .load-row{width:min(460px,100%);display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+#vLoadPct{font-size:20px;color:#ffb36b;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right}
+@keyframes ltSpin{to{transform:rotate(360deg)}}
+@keyframes ltBob{from{transform:translateY(0)}to{transform:translateY(-1.2px)}}
+@keyframes ltBlink{0%{fill:#ff5a4f}50%{fill:#4f8cff}}
+@media (prefers-reduced-motion:reduce){#vTruckSvg .lt-wheel,#vTruckSvg .lt-body,#vTruckSvg .lt-beacon{animation:none}}
 .vlist{display:flex;flex-direction:column;gap:8px;overflow-y:auto;padding-right:2px}
 .vcard{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;background:#141e26}
 .vcard b{font-size:16px}

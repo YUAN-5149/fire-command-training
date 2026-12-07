@@ -54,7 +54,16 @@ function start(){
   if(!cache.has(v.key))cache.set(v.key,new Promise((ok,fail)=>loader.load(new URL(v.file,import.meta.url).href,g=>ok(g.scene),e=>{if(e.total&&token===v.token)progress(e.loaded/e.total);},fail)).catch(e=>{cache.delete(v.key);throw e;}));
   return cache.get(v.key);
  }
- function progress(p){$('vLoadFill').style.width=`${Math.round(p*100)}%`;$('vLoadText').textContent=`載入模型 ${Math.round(p*100)}%`;}
+ // 載入進度條：下載量推進到 95%，模型解析完再跑到 100% 才顯示車輛；沒有進度事件（快取、無檔案大小）時緩慢前進不停住。
+ const bar={target:0,shown:0,done:null,last:performance.now()};
+ function progress(p){bar.target=Math.max(bar.target,Math.min(95,p*95));}
+ function startBar(name){bar.target=0;bar.shown=0;bar.done=null;$('vLoadText').textContent=`載入${name}模型`;$('vLoad').hidden=false;drawBar();}
+ function finishBar(){return new Promise(r=>{bar.target=100;bar.done=r;});}
+ function drawBar(){const v=Math.min(100,Math.floor(bar.shown));$('vLoadFill').style.width=bar.shown+'%';$('vLoadTruck').style.setProperty('--p',bar.shown/100);$('vLoadPct').textContent=v+'%';$('vLoadBar').setAttribute('aria-valuenow',v);}
+ setInterval(()=>{const now=performance.now(),dt=Math.min(.5,(now-bar.last)/1000);bar.last=now;if($('vLoad').hidden)return;
+  const creep=bar.done?0:Math.max(0,(90-bar.shown)*.04)*dt,t=Math.max(bar.target,bar.shown+creep);
+  if(t>bar.shown)bar.shown=Math.min(t,bar.shown+Math.max((t-bar.shown)*Math.min(1,dt*6),bar.done?120*dt:0));drawBar();
+  if(bar.done&&bar.shown>=100){const r=bar.done;bar.done=null;setTimeout(r,250);}},40);
  function resetView(){const d=frame.dist*Math.max(1,(1.35/camera.aspect)**.85); // 直式手機畫面拉遠，整台車入鏡
   camera.position.set(d*.72,frame.y+d*.28,d*.72);controls.target.set(0,frame.y,0);controls.update();}
 
@@ -63,9 +72,10 @@ function start(){
   for(const b of list.children)b.setAttribute('aria-current',b.dataset.key===v.key);list.querySelector('[aria-current="true"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
   $('vName').textContent=v.name;$('vDesc').textContent=v.desc;$('vSize').textContent='';
   history.replaceState(null,'','#'+v.key);
-  $('vLoad').hidden=false;progress(0);
+  startBar(v.name);
   let source;try{source=await load(v);}catch(e){if(my===token){$('vLoadText').textContent='模型載入失敗，請重新整理再試';}console.warn(e);return;}
   if(my!==token)return;
+  await finishBar();if(my!==token)return;
   $('vLoad').hidden=true;
   if(current)turntable.remove(current);
   const visual=source.clone(true),holder=new T.Group();
