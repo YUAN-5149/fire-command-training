@@ -29,12 +29,12 @@
 // 包一層 fetch 計算 .glb 實際已下載位元組，以「已下載 / 預估總量」推進；app.js 場景就緒且模型都下載完時跑到 100% 再關閉。
 // 尚未開始下載的檔案以下列預估大小計入總量（只影響進度估計，檔案改版大小不同也不會卡住）。
 window.loadProgress=(function(){
- var EXPECT={'fire-engine':[4.3,'11水箱消防車'],'ambulance-detailed':[5.7,'91救護車'],'water-tanker':[7.8,'61水庫消防車'],'survey-car':[8.1,'勤務車'],'smoke-truck':[.9,'76排煙車'],'rescue-truck':[.9,'71救助器材車'],'commander-firefighter-v21-lite':[8.6,'中隊長'],'division-chief-crimson-v02-lite':[8.6,'大隊長'],'station-chief-navy-v01-lite':[8.7,'分隊長'],'crew-navy-firefighter-v03-lite':[8.7,'隊員'],'aerial-ladder':[7.3,'21雲梯消防車']};
+ var EXPECT={'fire-engine':[4.3,'11水箱消防車'],'ambulance-detailed':[5.7,'91救護車'],'water-tanker':[7.8,'61水庫消防車'],'survey-car':[8.1,'勤務車'],'smoke-truck':[.9,'76排煙車'],'rescue-truck':[.9,'71救助器材車'],'commander-firefighter-v21-lite':[8.6,'中隊長'],'division-chief-crimson-v02-lite':[8.6,'大隊長'],'station-chief-navy-v01-lite':[8.7,'分隊長'],'crew-navy-firefighter-v03-lite':[8.7,'隊員'],'aerial-ladder':[7.3,'21雲梯消防車'],'trees':[7.6,'行道樹']};
  var files={},k;for(k in EXPECT)files[k]={total:EXPECT[k][0]*1048576,loaded:0,done:false,started:false,label:EXPECT[k][1]};
  var p=0,shown=0,ready=false,settling=false,fin=null,readyAt=0,last=performance.now(),$=function(id){return document.getElementById(id)};
- function keyOf(url){var m=/([^\/?#]+)\.glb(?:[?#]|$)/.exec(url);return m&&m[1];}
+ function keyOf(url){if(/plants-ez-v3\/geometry\.bin/.test(url))return 'trees';var m=/([^\/?#]+)\.glb(?:[?#]|$)/.exec(url);return m&&m[1];}
  var realFetch=window.fetch.bind(window);
- window.fetch=function(input,init){var url=typeof input==='string'?input:(input&&input.url)||'',key=keyOf(url);if(!key)return realFetch(input,init);
+ window.fetch=function(input,init){var url=typeof input==='string'?input:input instanceof URL?input.href:(input&&input.url)||'',key=keyOf(url);if(!key)return realFetch(input,init);
   var f=files[key]||(files[key]={total:2*1048576,loaded:0,done:false,started:false,label:'模型'});f.started=true;f.loaded=0;f.done=false;
   return realFetch(input,init).then(function(res){var len=+res.headers.get('Content-Length');if(len>0)f.total=len;
    if(!res.body||!window.TransformStream){f.done=true;return res;}
