@@ -153,3 +153,10 @@ Iris Xe 內顯實測行走約7 FPS、每次開啟凍結12–14秒。主因：車
 
 ## 2026-12-07 各式消防車輛頁載入進度條
 `vehicle-showcase.html` 的載入畫面改為與首頁相同的消防車進度條：開頁顯示「準備展示程式」；每次載入車輛依實際下載量推進到 95%，模型解析完後跑到 100% 才顯示車輛（已快取的車也會快速跑到 100%）。沒有進度事件時緩慢前進，不會停住。
+
+## 2026-12-08 首頁富錦街行道樹改寫實樹
+首頁（火場指揮室）富錦街 16 棵行道樹改用信義區同款寫實樹（`xinyi-realistic-trees.js`，EZ-Tree 素材 `assets/plants-ez-v3/`，三級 LOD；樹種／旋轉／縮放沿用 `xinyi-trees.js` 的 `treeInstances`，縮放再乘 0.9）。
+- `fujin-street.js` 原方塊樹改放獨立群組 `Fujin legacy trees`（不併入街道合併網格），回傳 `treeSpots`、`legacyTrees`；寫實樹載入成功才隱藏原樹，失敗則保留原樹。樹穴方塊不變。
+- `app.js` 每幀呼叫 `treeForest.update(camera.position)`；寬度 < 650 px 用 low 畫質。除錯：`window.__home.trees.stats`、`window.__home.camera/controls`。
+- 首頁進度條 `EXPECT` 加入 `trees`（geometry.bin.gz 約 7.6 MB），fetch 包裝也支援 URL 物件。
+- 本機 Chrome 桌面實測：16 棵全部繪出、無錯誤；實體手機效能待驗證。
