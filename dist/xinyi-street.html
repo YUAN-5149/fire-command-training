@@ -70,7 +70,7 @@
  <p id="mciLine" hidden></p>
  <button id="transportBtn" hidden>後送管理（J）</button>
  <button id="squadBtn">分隊指揮（B）</button>
- <div id="aerialPanel"><div><div><b>雲梯車</b> <span id="aerialStatus">未配置</span></div><small id="aerialLoad"></small></div><div class="aerial-actions"><button id="aerialBtn">配置雲梯（L）</button><button id="aerialCancel" hidden>取消</button></div></div>
+ <div id="aerialPanel"><div><div><b>21雲梯消防車</b> <span id="aerialStatus">未配置</span></div><small id="aerialLoad"></small></div><div class="aerial-actions"><button id="aerialBtn">配置雲梯（L）</button><button id="aerialCancel" hidden>取消</button></div></div>
  <p id="missionHint"></p>
  <button id="missionAbort">取消任務</button>
 </aside>
@@ -98,7 +98,7 @@
 <div id="bigmap" hidden>
  <canvas id="mapCanvas" aria-label="信義區全區地圖"></canvas>
  <div class="map-top"><div class="brand"><span class="badge">119</span><div><strong>信義區</strong><small id="mapStreet">全區地圖</small></div></div><button id="mapClose">✕ 關閉（M）</button></div>
- <div class="map-legend"><b>圖例</b><span><i class="me"></i>你的位置</span><span><i class="truck"></i>消防車</span><span><i class="poi"></i>重點建物（第一批清單）</span><span><i class="wp"></i>目標與導航路線</span><span><i class="mk"></i>傷患區／救護車停靠／雲梯車</span></div>
+ <div class="map-legend"><b>圖例</b><span><i class="me"></i>你的位置</span><span><i class="truck"></i>消防車</span><span><i class="poi"></i>重點建物（第一批清單）</span><span><i class="wp"></i>目標與導航路線</span><span><i class="mk"></i>傷患區／91救護車停靠／21雲梯消防車</span></div>
  <div class="map-tools"><button id="mapIn" aria-label="放大">＋</button><button id="mapOut" aria-label="縮小">－</button><button id="mapMe" aria-label="回到我的位置">◎</button><button id="mapTruckWp">消防車設為目標</button><button id="mapClear">清除目標</button></div>
  <div class="map-hint">點地圖設定目標 · 拖曳移動 · 滾輪／雙指縮放 · M 或 Esc 關閉。導航沿 OSM 路網示意，未含即時路況與轉向限制。</div>
 </div>
@@ -118,7 +118,7 @@
    <a href="index.html">回消防演練首頁</a>
    <a id="gisLink" href="taipei-map.html?place=xinyi">臺北真實圖資（GIS，目前位置）</a>
    <button id="gisSave">存回 GIS 部署</button>
-   <small id="gisSaveNote" class="menu-note">把水箱車（第一車組）與雲梯車位置寫入 GIS 頁的部署試用。</small>
+   <small id="gisSaveNote" class="menu-note">把11水箱消防車（第一車組）與21雲梯消防車位置寫入 GIS 頁的部署試用。</small>
   </nav>
   <div class="menu-body">
    <section data-page="settings">
@@ -193,20 +193,20 @@
    </section>
    <section data-page="controls" hidden>
     <h2>步行</h2>
-    <p>預設駐地：信義分隊（忠孝東路五段32號）。中隊長與水箱車從既有車庫前庭開始；前庭位置與尺寸為模型示意，尚未現勘量測。</p><table class="keys"><tr><td>移動</td><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向鍵</td></tr><tr><td>跑步</td><td>點「跑步」切換，或按住 <kbd>Shift</kbd>；開啟後以方向鍵／搖桿移動</td></tr><tr><td>上消防車</td><td><kbd>E</kbd>（靠近時）</td></tr><tr><td>視角</td><td>滑鼠拖曳；滾輪縮放</td></tr></table>
+    <p>預設駐地：信義分隊（忠孝東路五段32號）。中隊長與11水箱消防車從既有車庫前庭開始；前庭位置與尺寸為模型示意，尚未現勘量測。</p><table class="keys"><tr><td>移動</td><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向鍵</td></tr><tr><td>跑步</td><td>點「跑步」切換，或按住 <kbd>Shift</kbd>；開啟後以方向鍵／搖桿移動</td></tr><tr><td>上消防車</td><td><kbd>E</kbd>（靠近時）</td></tr><tr><td>視角</td><td>滑鼠拖曳；滾輪縮放</td></tr></table>
     <h2>駕駛消防車</h2>
     <table class="keys"><tr><td>油門／倒車</td><td><kbd>W</kbd> <kbd>S</kbd></td></tr><tr><td>轉向</td><td><kbd>A</kbd> <kbd>D</kbd></td></tr><tr><td>煞車</td><td><kbd>Space</kbd></td></tr><tr><td>警示燈</td><td><kbd>Q</kbd></td></tr><tr><td>下車</td><td><kbd>E</kbd></td></tr></table>
     <p>右下小地圖：按「＋／−」放大縮小，按中間倍率回復預設；滑鼠移至小地圖上也可用滾輪縮放。倍率會保留於此瀏覽器，比例尺隨縮放更新。室內小地圖沿用原平面顯示。</p>
     <h2>共通</h2>
-    <table class="keys"><tr><td>暫停選單</td><td><kbd>Esc</kbd> 或 <kbd>P</kbd></td></tr><tr><td>消防任務（派遣火警）</td><td><kbd>T</kbd></td></tr><tr><td>佈設／收回水線</td><td><kbd>F</kbd>（停妥後、在消防車旁）</td></tr><tr><td>傷患檢傷與急救處置</td><td><kbd>K</kbd>（在傷患旁 5 m 內；窗口受困者需先救出交接）</td></tr><tr><td>後送管理（大量傷患）</td><td><kbd>J</kbd></td></tr><tr><td>雲梯車：配置／確認車位／升梯出水／收梯</td><td><kbd>L</kbd>（任務中、步行時；站在預定車輛中心位置。有受困者時先以籃架救人）</td></tr><tr><td>出水</td><td>按住 <kbd>Space</kbd>（拿水線時，依鏡頭方向瞄準）</td></tr><tr><td>瞄子：直線水柱／水霧</td><td><kbd>V</kbd></td></tr><tr><td>消防栓供水（拉水帶／連接／拆除）</td><td><kbd>G</kbd>（消防車旁拉出，示意消防栓旁連接）</td></tr><tr><td>全區地圖</td><td><kbd>M</kbd></td></tr><tr><td>切換時段</td><td><kbd>N</kbd></td></tr><tr><td>回信義分隊</td><td><kbd>R</kbd></td></tr><tr><td>操作說明</td><td><kbd>H</kbd></td></tr></table>
+    <table class="keys"><tr><td>暫停選單</td><td><kbd>Esc</kbd> 或 <kbd>P</kbd></td></tr><tr><td>消防任務（派遣火警）</td><td><kbd>T</kbd></td></tr><tr><td>佈設／收回水線</td><td><kbd>F</kbd>（停妥後、在消防車旁）</td></tr><tr><td>傷患檢傷與急救處置</td><td><kbd>K</kbd>（在傷患旁 5 m 內；窗口受困者需先救出交接）</td></tr><tr><td>後送管理（大量傷患）</td><td><kbd>J</kbd></td></tr><tr><td>21雲梯消防車：配置／確認車位／升梯出水／收梯</td><td><kbd>L</kbd>（任務中、步行時；站在預定車輛中心位置。有受困者時先以籃架救人）</td></tr><tr><td>出水</td><td>按住 <kbd>Space</kbd>（拿水線時，依鏡頭方向瞄準）</td></tr><tr><td>瞄子：直線水柱／水霧</td><td><kbd>V</kbd></td></tr><tr><td>消防栓供水（拉水帶／連接／拆除）</td><td><kbd>G</kbd>（消防車旁拉出，示意消防栓旁連接）</td></tr><tr><td>全區地圖</td><td><kbd>M</kbd></td></tr><tr><td>切換時段</td><td><kbd>N</kbd></td></tr><tr><td>回信義分隊</td><td><kbd>R</kbd></td></tr><tr><td>操作說明</td><td><kbd>H</kbd></td></tr></table>
     <h2>建物內部（示意平面）</h2>
     <table class="keys"><tr><td>分隊指揮（3 分隊：待命／外部射水／供水／室內進攻／室內搜索／撤離）</td><td><kbd>B</kbd></td></tr><tr><td>攜帶裝備（最多 4 項）</td><td><kbd>U</kbd>（消防車旁）</td></tr><tr><td>進入建物／撤出</td><td><kbd>E</kbd>（停妥後，黃色入口標示旁；空氣 ≥ 100 bar；撤出在 1 樓樓梯間西側出入口）</td></tr><tr><td>開關門窗</td><td><kbd>E</kbd></td></tr><tr><td>微開門（觀察門後、門縫冷卻）</td><td><kbd>X</kbd>（再按一次全開）</td></tr><tr><td>破門／放排煙機／放照明燈</td><td>按住 <kbd>F</kbd>（上鎖門前／樓梯間門口／任意處）</td></tr><tr><td>蹲低</td><td><kbd>C</kbd></td></tr><tr><td>放下水線（水線拉到底時繼續前進；放下後不能射水）</td><td><kbd>G</kbd></td></tr><tr><td>接續隨身水帶（水線剩不到 10 m 時，按住 3 秒加長 20 m；需攜帶「隨身水帶」）</td><td>按住 <kbd>F</kbd></td></tr><tr><td>熱顯像儀</td><td><kbd>I</kbd></td></tr><tr><td>隊員：跟隨／搜索／開窗排煙／撤離／架設水線射水（熱煙高溫時先水霧冷卻）／掩護射水</td><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd></td></tr><tr><td>受困者呼救</td><td>意識清楚者定時喊「救命！」（合成示意聲，左右聲道表示方向）；面板顯示方向與距離，小地圖以「?」標示房間；隔門越多越難聽到。按 2 搜索時隊員先往呼救房間</td></tr><tr><td>上下樓</td><td>走進樓梯間的梯段（右側上行、左側下行）</td></tr><tr><td>連結送水管送水口接水線</td><td>按住 <kbd>F</kbd>（樓梯間紅色箱旁，需攜帶水帶背包）</td></tr><tr><td>出水（直線水柱打火點；水霧朝上冷卻熱煙）</td><td>按住 <kbd>Space</kbd>；<kbd>V</kbd> 切換瞄子；滑鼠拖曳上下看</td></tr></table>
     <p class="note">室內為依起火立面寬度產生的示意平面，不是該建物實際格局；溫度、煙層、含氧量、熱暴露與時間為遊戲化示意，閃燃（上層 600 °C）、滾燃（500 °C）、回燃（含氧低、未燃氣體多、溫度高時開口）皆為示意門檻，不能作為現場判斷依據。</p>
     <h2>遊戲手把</h2>
-    <table class="keys"><tr><td>移動／轉向</td><td>左搖桿（按下左搖桿跑步）</td></tr><tr><td>視角</td><td>右搖桿；十字鍵 ←／→ 拉近／拉遠</td></tr><tr><td>上／下車</td><td><kbd>A</kbd>（PS：✕）</td></tr><tr><td>油門／倒車</td><td><kbd>RT</kbd>／<kbd>LT</kbd>（亦可用左搖桿上下）</td></tr><tr><td>煞車</td><td>按住 <kbd>B</kbd>（PS：○）</td></tr><tr><td>警示燈</td><td><kbd>Y</kbd>（PS：△）</td></tr><tr><td>佈設／收回水線</td><td><kbd>X</kbd>（PS：□）；持水線時 <kbd>B</kbd> 切換瞄子</td></tr><tr><td>檢傷（K）／後送管理（J）</td><td><kbd>LB</kbd>（PS：L1）／按下右搖桿</td></tr><tr><td>雲梯車配置／確認／收梯</td><td><kbd>RB</kbd>（PS：R1）</td></tr><tr><td>出水</td><td>按住 <kbd>RT</kbd>（步行持水線時）</td></tr><tr><td>派遣火警／消防栓供水（G）</td><td>十字鍵 ↑／↓（時段改用鍵盤 N 或選單）</td></tr><tr><td>建物內部</td><td><kbd>A</kbd> 門窗／撤出、<kbd>X</kbd> 按住器材、<kbd>RB</kbd> 微開門、<kbd>Y</kbd> 蹲低、<kbd>LB</kbd> 熱顯像、十字鍵 ←／→／↑／↓ 隊員跟隨／搜索／開窗／撤離、按下右搖桿隊員射水</td></tr><tr><td>地圖／暫停選單</td><td><kbd>Back</kbd>（View）／<kbd>Start</kbd>（Menu）；<kbd>B</kbd> 關閉</td></tr></table>
+    <table class="keys"><tr><td>移動／轉向</td><td>左搖桿（按下左搖桿跑步）</td></tr><tr><td>視角</td><td>右搖桿；十字鍵 ←／→ 拉近／拉遠</td></tr><tr><td>上／下車</td><td><kbd>A</kbd>（PS：✕）</td></tr><tr><td>油門／倒車</td><td><kbd>RT</kbd>／<kbd>LT</kbd>（亦可用左搖桿上下）</td></tr><tr><td>煞車</td><td>按住 <kbd>B</kbd>（PS：○）</td></tr><tr><td>警示燈</td><td><kbd>Y</kbd>（PS：△）</td></tr><tr><td>佈設／收回水線</td><td><kbd>X</kbd>（PS：□）；持水線時 <kbd>B</kbd> 切換瞄子</td></tr><tr><td>檢傷（K）／後送管理（J）</td><td><kbd>LB</kbd>（PS：L1）／按下右搖桿</td></tr><tr><td>21雲梯消防車配置／確認／收梯</td><td><kbd>RB</kbd>（PS：R1）</td></tr><tr><td>出水</td><td>按住 <kbd>RT</kbd>（步行持水線時）</td></tr><tr><td>派遣火警／消防栓供水（G）</td><td>十字鍵 ↑／↓（時段改用鍵盤 N 或選單）</td></tr><tr><td>建物內部</td><td><kbd>A</kbd> 門窗／撤出、<kbd>X</kbd> 按住器材、<kbd>RB</kbd> 微開門、<kbd>Y</kbd> 蹲低、<kbd>LB</kbd> 熱顯像、十字鍵 ←／→／↑／↓ 隊員跟隨／搜索／開窗／撤離、按下右搖桿隊員射水</td></tr><tr><td>地圖／暫停選單</td><td><kbd>Back</kbd>（View）／<kbd>Start</kbd>（Menu）；<kbd>B</kbd> 關閉</td></tr></table>
     <p class="note">依瀏覽器 Gamepad API 的標準配置（Xbox、PlayStation、Switch Pro 等經 USB／藍牙連線）；按任一鍵後才會被瀏覽器偵測。非標準配置的手把按鍵位置可能不同。撞擊時若手把支援會短暫震動。</p>
     <h2>與 GIS 部署頁整合</h2>
-    <p>在「臺北真實圖資」信義的部署試用中選搶救建物、第一正面入口並放置車組後，按「在信義街景開啟此部署」：街景會顯示各車組（GIS 頁同一批車型）與人員，第一車組就是可駕駛的水箱車，「🔥 任務」會以該搶救建物起火、起火面取最靠近第一正面入口的牆面。暫停選單「存回 GIS 部署」把水箱車與雲梯車位置寫回 GIS 頁；兩頁同時開啟時會自動同步。資料只存在這台裝置的瀏覽器。</p>
+    <p>在「臺北真實圖資」信義的部署試用中選搶救建物、第一正面入口並放置車組後，按「在信義街景開啟此部署」：街景會顯示各車組（GIS 頁同一批車型）與人員，第一車組就是可駕駛的11水箱消防車，「🔥 任務」會以該搶救建物起火、起火面取最靠近第一正面入口的牆面。暫停選單「存回 GIS 部署」把11水箱消防車與21雲梯消防車位置寫回 GIS 頁；兩頁同時開啟時會自動同步。資料只存在這台裝置的瀏覽器。</p>
     <h2>手機觸控</h2>
     <p>單指拖曳畫面轉視角、雙指開合縮放；直式手機自動放寬視角。右下按鈕依狀態顯示：步行時「上車」「跑步」，拿水線時「水線」「出水」「瞄子」，任務中「雲梯」「供水」、消防車旁「裝備」、傷患旁「檢傷」；駕駛時「下車」「煞車」（按住）「警示燈」；室內「門窗／撤出」「出水」及室內面板按鈕。上方只留「任務」「地圖」「選單」，時段與回信義分隊在選單內；任務面板點一下展開／收合步驟。</p>
     <p>左下搖桿移動（駕駛時上下為油門／倒車、左右為轉向）；右半螢幕拖曳轉視角；右側「跑步」「上／下車」按鈕；上方「地圖」開啟全區地圖（點地圖設定目標、雙指縮放）；「選單」開啟本頁。</p>
@@ -216,7 +216,7 @@
  <p>本頁與「臺北真實圖資」信義預設畫面共用同一套建構程式與資料：建物外觀（中心約 250 m 精修石材／玻璃、其餘整區配色窗格）、OSM 路面寬度與配色、中心鋪面材質、OSM 已標記 zebra 斑馬線、市府路燈（含桿高）、OSM 路樹、市府號誌設施桿位。</p>
  <p>建物位置與高度：臺北市都發局 2024 LOD1 官方量體。外牆、窗格、鋪面為<b>示意外觀</b>，非實景；窗格不代表實際樓層或救援開口。道路寬度多為估算，不可據此量測支腿空間。GIS 頁的核對樣板（雙黃線、停等框、騎樓試作、ATT 外牆）預設關閉，本頁同樣不顯示。</p>
  <p>差異：GIS 頁地形為 world-elevation，本頁無法離線取得，改由官方牆腳高程內插示意地面。消防車輪的轉動與前輪轉向，是載入時把原車型的車輪零件重組到輪軸中心而成，車型檔未修改，靜止外觀與原車型相同。</p>
- <p><b>雲梯車作業</b>：沿用首頁已確認的雲梯車型、支腿機構、籃架與砲塔及升梯運動程式；避碰邊界改用信義官方 LOD1 量體（屋頂三角形到牆腳的實心柱體）、水箱車與示意地面，梯架與籃架各零件外接框需與量體保持 0.3 m 以上。車位核對：車身與起火面平行、右側面向建物，支腿墊板外緣距外牆 ≥ 0.5 m，車身與支腿不得壓到建物或水箱車，四支腿處地面高差 ≤ 0.25 m（以墊板補足）。以上皆為模型幾何示意，<b>非原廠作業曲線、支腿反力或地盤承載核定</b>；LOD1 量體沒有陽臺、雨遮、招牌、騎樓、電線與行道樹，現場仍須逐項確認。</p>
+ <p><b>21雲梯消防車作業</b>：沿用首頁已確認的21雲梯消防車車型、支腿機構、籃架與砲塔及升梯運動程式；避碰邊界改用信義官方 LOD1 量體（屋頂三角形到牆腳的實心柱體）、11水箱消防車與示意地面，梯架與籃架各零件外接框需與量體保持 0.3 m 以上。車位核對：車身與起火面平行、右側面向建物，支腿墊板外緣距外牆 ≥ 0.5 m，車身與支腿不得壓到建物或11水箱消防車，四支腿處地面高差 ≤ 0.25 m（以墊板補足）。以上皆為模型幾何示意，<b>非原廠作業曲線、支腿反力或地盤承載核定</b>；LOD1 量體沒有陽臺、雨遮、招牌、騎樓、電線與行道樹，現場仍須逐項確認。</p>
  <p><b>老舊立面</b>：精修老公寓的雨痕、冷氣滴水、女兒牆垂流、牆腳潮濕、落水管與黃色瓦斯立管為程序產生的<b>示意</b>（依富錦街公寓外觀升級的作法），位置非實測。冷氣室外機、排水管與電錶箱模型：uday「<a href="https://sketchfab.com/3d-models/procedural-hong-kong-building-528a732e84c44fd49c4726f341014a23" target="_blank" rel="noopener">Procedural Hong Kong building</a>」（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>），經 <a href="https://github.com/achrefelouafi/BuildingGeneratorThreeJS" target="_blank" rel="noopener">BuildingGeneratorThreeJS</a>（MIT）匯出，本站取出部分組件並縮小貼圖、去除商標區塊。</p>
  <p>風格參考 taipei-gta，但未使用該網站的地圖、程式或素材。</p>
  <p><a href="index.html">回消防演練首頁</a>　<a href="taipei-map.html?place=xinyi">臺北真實圖資（GIS部署）</a></p>
@@ -250,6 +250,6 @@ addEventListener('error',function(e){fail(e.message||'檔案無法讀取：'+(e.
 addEventListener('unhandledrejection',function(e){fail(e.reason&&e.reason.message||e.reason);});
 setTimeout(function(){if(!document.getElementById('loading').hidden){var s=document.getElementById('loadStep');s.textContent+='（載入時間較長，手機或網路較慢時可能需要 1 分鐘以上）';}},30000);})();
 </script>
- <script type="module" src="xinyi-street.js?v=crewdoor-20261204"></script>
+ <script type="module" src="xinyi-street.js?v=names-20261208"></script>
 </body>
 </html>

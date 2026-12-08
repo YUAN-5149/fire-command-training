@@ -7,7 +7,7 @@ export async function loadSurveyCar(){
 // 同水庫車：先把 -X 車頭轉到場景 -Z，再由停車朝向轉向。
 export function createImportedSurveyCar(scene,template,x,z){
  const root=new T.Group(),visual=template.clone(true),lights=[];
- root.name='消防局勤務車';scene.add(root);
+ root.name='勤務車';scene.add(root);
  visual.rotation.y=-Math.PI/2;root.add(visual);visual.updateWorldMatrix(true,true);
  const bounds=new T.Box3().setFromObject(visual),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
  visual.position.set(-center.x,-bounds.min.y+.015,-center.z);

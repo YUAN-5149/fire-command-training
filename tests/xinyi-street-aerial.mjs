@@ -35,7 +35,7 @@ const site=(floor,o={})=>({x:0,z:0,nx:0,nz:1,base:0,floor,y:(floor-.5)*3.4,...o}
  // 錯側
  assert(a.preview(site(3),4,-6).issues.includes('不在起火面這一側'));
  // 與水箱車重疊
- const eng=a.preview(site(3),4,6,{engine:{x:-4,z:6,heading:Math.PI/2}});assert(eng.issues.some(s=>s.includes('水箱車')),JSON.stringify(eng.issues));
+ const eng=a.preview(site(3),4,6,{engine:{x:-4,z:6,heading:Math.PI/2}});assert(eng.issues.some(s=>s.includes('水箱消防車')),JSON.stringify(eng.issues));
  // 支腿壓到建物
  const b2=createXinyiAerial({scene:new T.Scene(),source:await load(),createPerson:person,ground:flat,obstacleIndex:[...block('B',-40,-30,40,0,60),...block('kiosk',0,7.6,3,9,3)]});
  assert(b2.preview(site(3),4,6).issues.some(s=>s.includes('壓到建物')));

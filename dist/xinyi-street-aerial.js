@@ -83,7 +83,7 @@ export function checkFootprint({frame,site,layout,obstacles,groundAt,roads=[],en
  if(frame.dist>0&&gap<AERIAL.wallGap)issues.push(`支腿外緣距外牆僅 ${gap.toFixed(1)} m（需 ≥ ${AERIAL.wallGap} m，留支腿與作業空間）`);
  const rects=[{name:'車身',...layout.body},...layout.feet.map((f,i)=>({name:'支腿 '+(i+1),minX:f[0]-pad,maxX:f[0]+pad,minZ:f[1]-pad,maxZ:f[1]+pad}))];
  const hits=new Set();
- for(const r of rects)for(const o of obstacles){if(o.y0>2||o.y1<.3)continue;if(rectTri(r.minX,r.minZ,r.maxX,r.maxZ,o.t)){hits.add(o.id==='engine'?r.name+'與水箱車重疊':r.name+'壓到建物');break;}}
+ for(const r of rects)for(const o of obstacles){if(o.y0>2||o.y1<.3)continue;if(rectTri(r.minX,r.minZ,r.maxX,r.maxZ,o.t)){hits.add(o.id==='engine'?r.name+'與11水箱消防車重疊':r.name+'壓到建物');break;}}
  issues.push(...hits);
  const heights=layout.feet.map(([lx,lz])=>groundAt(...fromFrameXZ(frame,lx,lz))),diff=Math.max(...heights)-Math.min(...heights);
  if(diff>AERIAL.maxLevelDiff)issues.push(`支腿處地面高差 ${diff.toFixed(2)} m，超出示意調平範圍 ${AERIAL.maxLevelDiff} m`);

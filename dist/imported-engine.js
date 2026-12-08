@@ -6,7 +6,7 @@ export async function loadFireEngine(){
 // The supplied model faces -X. Scene vehicles face -Z before their staging rotation.
 export function createImportedEngine(scene,template,x,z){
  const root=new T.Group(),visual=template.clone(true),lights=[];
- root.name='水箱消防車・自製模型';scene.add(root);
+ root.name='11水箱消防車・自製模型';scene.add(root);
  visual.rotation.y=-Math.PI/2;root.add(visual);visual.updateWorldMatrix(true,true);
  const bounds=new T.Box3().setFromObject(visual),center=bounds.getCenter(new T.Vector3());
  visual.position.set(-center.x,-bounds.min.y+.015,-center.z);

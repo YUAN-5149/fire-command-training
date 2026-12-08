@@ -160,3 +160,8 @@ Iris Xe 內顯實測行走約7 FPS、每次開啟凍結12–14秒。主因：車
 - `app.js` 每幀呼叫 `treeForest.update(camera.position)`；寬度 < 650 px 用 low 畫質。除錯：`window.__home.trees.stats`、`window.__home.camera/controls`。
 - 首頁進度條 `EXPECT` 加入 `trees`（geometry.bin.gz 約 7.6 MB），fetch 包裝也支援 URL 物件。
 - 本機 Chrome 桌面實測：16 棵全部繪出、無錯誤；實體手機效能待驗證。
+
+## 2026-12-08 車輛顯示名稱統一
+依使用者指定，畫面上的車名統一為：11水箱消防車、21雲梯消防車、61水庫消防車、71救助器材車、76排煙車、勤務車、91救護車（首頁車組清單與按鈕、各式消防車輛頁、首頁進度條、信義街景面板／提示／地圖標記／說明、GIS 寫回備註、模型 root.name）。
+- 支援車的 `label` 已改；內部 `name`（信義61 等）、程式註解、主控台錯誤以外的泛稱未改：例如「每分隊 2 部水箱車」、「Outlander 勤務車」「12 噸水庫車」等車型描述、大量傷患流程的「救護車 N 號」（多輛依序抵達的救護車）。
+- 測試 `xinyi-street-aerial` 改比對「水箱消防車」。被改到的模組 import 版本統一為 `?v=names-20261208`。

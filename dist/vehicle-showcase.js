@@ -6,13 +6,13 @@ import {MeshoptDecoder} from './vendor/jsm/libs/meshopt_decoder.module.js';
 
 // 檔案與版本號與遊戲中載入的相同，可共用瀏覽器快取。所有模型車頭朝 -X、公尺、輪胎底在 0。
 export const VEHICLES=[
- {key:'engine',name:'水箱消防車',file:'./assets/fire-engine.glb',desc:'載水並以車載幫浦供水出水的主力搶救車輛；信義街景中由中隊長駕駛出勤。'},
- {key:'aerial',name:'雲梯消防車',file:'./assets/aerial-ladder.glb',desc:'轉台、多節伸縮雲梯與救助籃，用於高樓人命救助與高處射水。'},
- {key:'tanker',name:'信義61 水庫車',file:'./assets/water-tanker.glb?v=tanker-20261024',desc:'12 噸水庫車，於火場附近停車補給水箱車用水。'},
- {key:'rescue',name:'信義71 救助器材車',file:'./assets/rescue-truck.glb?v=rescue-20261116',desc:'單排駕駛室、後置曲臂式吊臂與照明燈塔，載運破壞、救助及照明器材。'},
- {key:'smoke',name:'劍潭76 排煙車',file:'./assets/smoke-truck.glb?v=smoke-20261116',desc:'霧化排煙車，以大型送風機進行正壓排煙並可噴霧降溫。'},
- {key:'survey',name:'信義勤務車',file:'./assets/survey-car.glb?v=survey-20261025',desc:'Outlander 勤務車，供幹部前往現場指揮、火災調查與聯絡。'},
- {key:'ambulance',name:'救護車',file:'./assets/ambulance-detailed.glb',desc:'到院前緊急救護車輛，載運傷病患並於現場設置救護站。'},
+ {key:'engine',name:'11水箱消防車',file:'./assets/fire-engine.glb',desc:'載水並以車載幫浦供水出水的主力搶救車輛；信義街景中由中隊長駕駛出勤。'},
+ {key:'aerial',name:'21雲梯消防車',file:'./assets/aerial-ladder.glb',desc:'轉台、多節伸縮雲梯與救助籃，用於高樓人命救助與高處射水。'},
+ {key:'tanker',name:'61水庫消防車',file:'./assets/water-tanker.glb?v=tanker-20261024',desc:'12 噸水庫車，於火場附近停車補給11水箱消防車用水。'},
+ {key:'rescue',name:'71救助器材車',file:'./assets/rescue-truck.glb?v=rescue-20261116',desc:'單排駕駛室、後置曲臂式吊臂與照明燈塔，載運破壞、救助及照明器材。'},
+ {key:'smoke',name:'76排煙車',file:'./assets/smoke-truck.glb?v=smoke-20261116',desc:'霧化排煙車，以大型送風機進行正壓排煙並可噴霧降溫。'},
+ {key:'survey',name:'勤務車',file:'./assets/survey-car.glb?v=survey-20261025',desc:'Outlander 勤務車，供幹部前往現場指揮、火災調查與聯絡。'},
+ {key:'ambulance',name:'91救護車',file:'./assets/ambulance-detailed.glb',desc:'到院前緊急救護車輛，載運傷病患並於現場設置救護站。'},
 ];
 
 const BEACON=/beacon|warning|LED strip|red.*lens|emergency.*lens|red.*flasher|flasher/i;

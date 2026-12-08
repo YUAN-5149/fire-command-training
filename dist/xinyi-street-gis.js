@@ -4,7 +4,7 @@
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {project,unproject} from './xinyi-street-world.js?v=s25';
-import {GEO_UNITS,CREW_RANK,loadDeployment,saveDeployment,gisToStreetHeading,streetToGisHeading,crewOffsets} from './deployment-store.js?v=s25';
+import {GEO_UNITS,CREW_RANK,loadDeployment,saveDeployment,gisToStreetHeading,streetToGisHeading,crewOffsets} from './deployment-store.js?v=names-20261208';
 
 const PLACE='xinyi';
 // 純函式：GIS 部署 → 街景座標（x 東、z 南，公尺；heading 為街景弧度）。
@@ -28,8 +28,8 @@ export function streetToRecord(unitId,x,z,heading,models,previous={}){
 }
 export function writeBack(dep,{engine=null,aerial=null},models,storage){
  const state={items:{...(dep?.items??{})},logs:[...(dep?.logs??[])],target:dep?.target??null,entrance:dep?.entrance??null},now=new Date().toISOString(),notes=[];
- if(engine){state.items.engine1=streetToRecord('engine1',engine.x,engine.z,engine.heading,models,state.items.engine1);notes.push('第一車組・水箱車（朝向 '+state.items.engine1.heading+'°）');}
- if(aerial){state.items.aerial=streetToRecord('aerial',aerial.x,aerial.z,aerial.heading,models,state.items.aerial);notes.push('雲梯車（朝向 '+state.items.aerial.heading+'°）');}
+ if(engine){state.items.engine1=streetToRecord('engine1',engine.x,engine.z,engine.heading,models,state.items.engine1);notes.push('第一車組・11水箱消防車（朝向 '+state.items.engine1.heading+'°）');}
+ if(aerial){state.items.aerial=streetToRecord('aerial',aerial.x,aerial.z,aerial.heading,models,state.items.aerial);notes.push('21雲梯消防車（朝向 '+state.items.aerial.heading+'°）');}
  if(!notes.length)return false;
  state.logs.unshift({time:now,message:'由信義街景帶回位置：'+notes.join('、')+'；未經 GIS 頁建物遮擋與車位重疊檢查'});
  return saveDeployment(PLACE,state,'street',storage)?state:false;

@@ -4,10 +4,10 @@
 // 吊臂只從車尾一側迴轉（0° 駕駛側 … 180° 乘客側），不越過車身。
 // 與水庫車共用同一套出勤、行駛、停車與避讓邏輯（createTanker 的 spec 參數），不載水、不補水。
 // 出勤時間、車速、停車點、展開時間皆為示意，不是實際派遣規定或車輛性能。
-import {createTanker} from './xinyi-street-tanker.js?v=survey-20261025';
-import {rigRescueCrane} from './imported-rescue-truck.js?v=rescue-20261116';
+import {createTanker} from './xinyi-street-tanker.js?v=names-20261208';
+import {rigRescueCrane} from './imported-rescue-truck.js?v=names-20261208';
 
-export const RESCUE_TRUCK={name:'信義71',label:'信義71 救助器材車',capacity:0,turnout:45,speed:10,refill:0,range:0,
+export const RESCUE_TRUCK={name:'信義71',label:'71救助器材車',capacity:0,turnout:45,speed:10,refill:0,range:0,
  tyreRadius:.545,stagingMin:12,stagingMax:45,spacing:11,pitchHalf:2.08,color:'#7ee0a1',tagY:4.3,
  dispatchText:'派遣出勤（救助支援）',arriveText:'抵達現場，架設支撐腳',
  deployTime:30,

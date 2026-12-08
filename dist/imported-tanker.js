@@ -7,7 +7,7 @@ export async function loadWaterTanker(){
 // Same convention as the engine: rotate the -X nose to scene -Z, then the staging heading turns it.
 export function createImportedTanker(scene,template,x,z){
  const root=new T.Group(),visual=template.clone(true),lights=[];
- root.name='水庫車・信義61';scene.add(root);
+ root.name='61水庫消防車';scene.add(root);
  visual.rotation.y=-Math.PI/2;root.add(visual);visual.updateWorldMatrix(true,true);
  const bounds=new T.Box3().setFromObject(visual),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
  visual.position.set(-center.x,-bounds.min.y+.015,-center.z);

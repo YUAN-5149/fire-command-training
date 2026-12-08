@@ -5,7 +5,7 @@
 import * as T from 'three';
 import {stagingPoses,squadDeparturePath,along,polyLength} from './xinyi-street-squads.js?v=garage-20261023';
 
-export const TANKER={name:'信義61',label:'信義61 水庫車',capacity:12000,turnout:35,speed:10,refill:30,range:80,tyreRadius:.545,stagingMin:15,stagingMax:60,spacing:12,
+export const TANKER={name:'信義61',label:'61水庫消防車',capacity:12000,turnout:35,speed:10,refill:30,range:80,tyreRadius:.545,stagingMin:15,stagingMax:60,spacing:12,
  // 車身三個碰撞圓（車長約 9.5 m）
  circles:[-3.2,0,3.2],radius:1.5};
 
@@ -21,7 +21,7 @@ export const wheelAngle=distance=>distance/TANKER.tyreRadius;
 
 // spec：車輛參數（預設水庫車）。勤務車等其他支援車沿用同一套出勤、行駛、停車邏輯，只換參數（capacity 0 即不補水）。
 export function createTanker({scene,template,ground,colliders,graph,label,beaconMatch=/beacon|red.*lens|flasher/i,spec=TANKER}){
- const root=new T.Group(),model=template.clone(true);root.name='水庫車・信義61';model.rotation.y=-Math.PI/2;root.add(model);
+ const root=new T.Group(),model=template.clone(true);root.name='61水庫消防車';model.rotation.y=-Math.PI/2;root.add(model);
  // 模型原點在車長中點、輪胎底在 0（Blender 原檔的座標），不需再平移。
  const beacons=[],wheels=[];let slew=null,elev=null;
  // GLTFLoader 會把節點名稱的空白換成底線（Wheel_spin_F_L），兩種寫法都接受。
@@ -64,7 +64,7 @@ export function createTanker({scene,template,ground,colliders,graph,label,beacon
   if(v.state!=='parked'||!ctx.truck)return 0;
   const d=Math.hypot(ctx.truck.x-v.x,ctx.truck.z-v.z),moved=tankerTransfer({tankerWater:v.water,truckWater:ctx.truck.water,truckCapacity:ctx.truck.capacity,distance:d,dt});
   const supplying=d<=spec.range&&v.water>0;
-  if(supplying!==v.supplying){v.supplying=supplying;v.log.push({t:ctx.now,text:supplying?'鋪設水帶，補水給中隊長水箱車':(v.water<=0?'水箱已空':'中隊長水箱車超出水帶範圍')});ctx.note?.(supplying?`${spec.label}已鋪設水帶，補水給中隊長水箱車`:(v.water<=0?`${spec.label}水箱已空`:`中隊長水箱車離${spec.label}超過 ${spec.range} m，停止補水`));}
+  if(supplying!==v.supplying){v.supplying=supplying;v.log.push({t:ctx.now,text:supplying?'鋪設水帶，補水給中隊長11水箱消防車':(v.water<=0?'水箱已空':'中隊長11水箱消防車超出水帶範圍')});ctx.note?.(supplying?`${spec.label}已鋪設水帶，補水給中隊長11水箱消防車`:(v.water<=0?`${spec.label}水箱已空`:`中隊長11水箱消防車離${spec.label}超過 ${spec.range} m，停止補水`));}
   v.water-=moved;
   if(supplying){const rear=[v.x+Math.sin(v.heading)*4.6,v.z+Math.cos(v.heading)*4.6],y0=ground.at(rear[0],rear[1])+.6,y1=ground.at(ctx.truck.x,ctx.truck.z)+.6,mid=[(rear[0]+ctx.truck.x)/2,(rear[1]+ctx.truck.z)/2];
    const pts=[new T.Vector3(rear[0],y0,rear[1]),new T.Vector3(mid[0],ground.at(mid[0],mid[1])+.08,mid[1]),new T.Vector3(ctx.truck.x,y1,ctx.truck.z)];

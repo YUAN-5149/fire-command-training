@@ -7,7 +7,7 @@ export async function loadAmbulance() {
 
 export function createImportedAmbulance(scene, template, x, z) {
   const root = new T.Group(), visual = template.clone(true), lights = [];
-  root.name = '救護車・精細模型';
+  root.name = '91救護車・精細模型';
   // Native metres and intact part transforms. Rotate the -X nose to scene -Z.
   visual.rotation.y = -Math.PI / 2;
   root.add(visual);

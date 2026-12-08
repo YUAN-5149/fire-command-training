@@ -3,10 +3,10 @@
 // 停妥後展開排煙機：起臂 65°（同時調平）→ 伸臂 0.55 m → 旋轉朝向火場 → 葉輪起轉，送風排煙。
 // 與水庫車共用同一套出勤、行駛、停車與避讓邏輯（createTanker 的 spec 參數），不載水、不補水。
 // 出勤時間、車速、停車點、展開時間皆為示意，不是實際派遣規定或車輛性能。
-import {createTanker} from './xinyi-street-tanker.js?v=survey-20261025';
-import {rigSmokeFan,FAN} from './imported-smoke-truck.js?v=smoke-20261116';
+import {createTanker} from './xinyi-street-tanker.js?v=names-20261208';
+import {rigSmokeFan,FAN} from './imported-smoke-truck.js?v=names-20261208';
 
-export const SMOKE_TRUCK={name:'劍潭76',label:'劍潭76 排煙車',capacity:0,turnout:40,speed:10,refill:0,range:0,
+export const SMOKE_TRUCK={name:'劍潭76',label:'76排煙車',capacity:0,turnout:40,speed:10,refill:0,range:0,
  tyreRadius:.545,stagingMin:15,stagingMax:50,spacing:11,pitchHalf:2.08,color:'#ff9c46',tagY:4.2,
  dispatchText:'派遣出勤（排煙支援）',arriveText:'抵達現場，準備展開排煙機',
  deployTime:14,spinUp:5,

@@ -1,5 +1,5 @@
 // Geographic placement helpers use local metres, not compressed game coordinates.
-import {GEO_UNITS,loadDeployment,saveDeployment,storeKey} from './deployment-store.js?v=s25';
+import {GEO_UNITS,loadDeployment,saveDeployment,storeKey} from './deployment-store.js?v=names-20261208';
 export function offsetPoint(p,east,north){return {longitude:p.longitude+east/(111320*Math.cos(p.latitude*Math.PI/180)),latitude:p.latitude+north/110574};}
 export function rectangle(record){const angle=record.heading*Math.PI/180,f=[Math.sin(angle),Math.cos(angle)],s=[Math.cos(angle),-Math.sin(angle)];return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>offsetPoint(record.point,s[0]*x*record.width/2+f[0]*y*record.length/2,s[1]*x*record.width/2+f[1]*y*record.length/2));}
 export function overlaps(a,b){const origin=a.point;const local=p=>[(p.longitude-origin.longitude)*111320*Math.cos(origin.latitude*Math.PI/180),(p.latitude-origin.latitude)*110574];const A=rectangle(a).map(local),B=rectangle(b).map(local);for(const poly of [A,B])for(let i=0;i<4;i++){const j=(i+1)%4,axis=[-(poly[j][1]-poly[i][1]),poly[j][0]-poly[i][0]];const dots=p=>p.map(v=>v[0]*axis[0]+v[1]*axis[1]),da=dots(A),db=dots(B);if(Math.max(...da)<Math.min(...db)||Math.max(...db)<Math.min(...da))return false;}return true;}
