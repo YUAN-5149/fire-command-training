@@ -2,7 +2,7 @@
 // 煙層與能見度（樓梯間煙囪效應）、熱顯像儀、隊員指令（跟隨、搜索、開窗排煙、撤離、架設水線射水）、連結送水管送水口、
 // 排煙機與照明燈、閃燃／回燃徵兆。室內格局不是該建物實際平面；溫度、煙、含氧量與時間皆為遊戲化示意（規則見 xinyi-street-interior-rules.js）。
 import * as T from 'three';
-import {createPatient} from './xinyi-street-aerial.js?v=s25';
+import {createPatient} from './xinyi-street-aerial.js?v=names-20261208';
 import {INTERIOR,ENV,EXPOSURE,FORCE,ROLL,STAIR,seeded,makeFloorPlan,spaceOf,spaceById,wallSegments,resolveCircle,makeEnv,stepEnv,backdraftRisk,applyBackdraft,openingOutcome,
  layerHeight,feltTemp,visibility,stepExposure,pathDoors,searchTime,thermalColor,ppvState,makeUnitFloorPlan,fireDoor,doorAxis,doorW,doorPoint,windowPoint,windowInward,stairY,stairTransition,stairSegments,stackExchange,stairRoute,samplePath,pathLength,CALL,canCall,hearing,directionWord} from './xinyi-street-interior-rules.js?v=rolls-20261202';
 

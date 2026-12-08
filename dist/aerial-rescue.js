@@ -56,7 +56,7 @@ export function createAerialRescue(scene,createPerson,onStage){
   mission={floor,task,time:0,start:end.clone(),destination,arrived:false,motionPlan};monitor.hide();
   onStage(task==='返回待命'?'雲梯籃架返回地面待命':`雲梯轉往 ${floor} 樓${floor===6?'／屋頂高度':''}：${task}`,13);return true;
  }
- const stages=['兩名隊員前往雲梯車','展開支腿橫梁','支腳下降並貼地','隊員登上籃架與旋轉操作台','梯架抬升、轉台對準後伸梯','籃架接近二樓待救者','籃架已到位，等待接應','開啟籃門、協助待救者進籃','關閉籃門、確認人員站妥','籃架離開陽台','載人平穩下降','開門並引導待救者離籃','待救者已到地面接應位置'];
+ const stages=['兩名隊員前往21雲梯消防車','展開支腿橫梁','支腳下降並貼地','隊員登上籃架與旋轉操作台','梯架抬升、轉台對準後伸梯','籃架接近二樓待救者','籃架已到位，等待接應','開啟籃門、協助待救者進籃','關閉籃門、確認人員站妥','籃架離開陽台','載人平穩下降','開門並引導待救者離籃','待救者已到地面接應位置'];
  function path(points,q){const k=Math.min(points.length-2,Math.floor(q*(points.length-1)));return points[k].clone().lerp(points[k+1],q*(points.length-1)-k)}
  function update(dt,running){if(active&&running&&motionGuard('advance'))elapsed=Math.min(accepted?70:38,elapsed+dt*(elapsed>=52&&elapsed<65?.25:1));
   const t=elapsed,stage=t<5?0:t<9?1:t<12?2:t<19?3:t<30?4:t<38?5:!accepted?6:t<44?7:t<47?8:t<52?9:t<65?10:t<70?11:12;

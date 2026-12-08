@@ -1,6 +1,6 @@
 // GIS 部署頁與信義街景共用的部署資料（同一網站、同一瀏覽器的 localStorage）。
 // 只存在使用者這台裝置；無法存取 localStorage 時兩頁仍各自運作，只是不同步。
-export const GEO_UNITS=[{id:'engine1',name:'第一車組・水箱車',model:'engine',crew:['leader','crew','crew','crew']},{id:'engine2',name:'第二車組・水箱車',model:'engine',crew:['squad','crew','crew','crew']},{id:'engine3',name:'第三車組・水箱車',model:'engine',crew:['squad','crew','crew','crew']},{id:'ambulance',name:'第四車組・救護車',model:'ambulance',crew:['crew','crew']},{id:'aerial',name:'雲梯車・待命',model:'aerial',crew:['crew','crew']},{id:'commander',name:'中隊長',model:'commander',crew:[]}];
+export const GEO_UNITS=[{id:'engine1',name:'第一車組・11水箱消防車',model:'engine',crew:['leader','crew','crew','crew']},{id:'engine2',name:'第二車組・11水箱消防車',model:'engine',crew:['squad','crew','crew','crew']},{id:'engine3',name:'第三車組・11水箱消防車',model:'engine',crew:['squad','crew','crew','crew']},{id:'ambulance',name:'第四車組・91救護車',model:'ambulance',crew:['crew','crew']},{id:'aerial',name:'21雲梯消防車・待命',model:'aerial',crew:['crew','crew']},{id:'commander',name:'中隊長',model:'commander',crew:[]}];
 // 人員模型鍵 → 制服階級（深藍隊員；小隊長一圈、分隊長兩圈紅帶；中隊長黃色）。
 export const CREW_RANK={crew:'隊員',squad:'小隊長',leader:'分隊長',commander:'中隊長'};
 export const storeKey=place=>'fireDeployment:'+place;

@@ -31,21 +31,21 @@ import {createBigMap} from './xinyi-street-map.js?v=roads-20261023';
 import {createAudio} from './xinyi-street-audio.js?v=s25';
 import {RULES,pickFireSite,siteFromBuilding,evaluateParking,sprayHits,createFireFX} from './xinyi-street-mission.js?v=s25';
 import {readPad,pickPad,rumble,BUTTONS} from './xinyi-street-gamepad.js?v=s25';
-import {createXinyiAerial,buildObstacleIndex,fromFrameXZ,createPatient,needsStretcher,basketLoad,CONDITION_LABEL} from './xinyi-street-aerial.js?v=garage-20261023';
+import {createXinyiAerial,buildObstacleIndex,fromFrameXZ,createPatient,needsStretcher,basketLoad,CONDITION_LABEL} from './xinyi-street-aerial.js?v=names-20261208';
 import {WATER,NOZZLE,AIR,SUPPLY,LOWER,stepWater,stepAir,inHazard,sprayTarget,stepSpread,upperSite,lowerSite,allOut} from './xinyi-street-ops.js?v=s25';
 import {makeVitals,startTriage,aidReference,compareAid,needsCollar,deteriorate,FIRST_AID,TAGS,MECHANISMS} from './xinyi-street-triage.js?v=s25';
 import {generateCasualties,loadAmbulance,transportReference,mciComplete,priority,HOSPITALS,AMBULANCE} from './xinyi-street-mci.js?v=s25';
 import {createSquads,SQUAD,pickFloor} from './xinyi-street-squads.js?v=garage-20261023';
-import {createTanker,TANKER} from './xinyi-street-tanker.js?v=survey-20261025';
-import {createSurveyCar,SURVEY_CAR} from './xinyi-street-survey-car.js?v=survey-20261025';
-import {createSmokeTruck,SMOKE_TRUCK} from './xinyi-street-smoke-truck.js?v=smoke-20261116';
-import {loadSmokeTruck} from './imported-smoke-truck.js?v=smoke-20261116';
-import {createRescueTruck,RESCUE_TRUCK} from './xinyi-street-rescue-truck.js?v=rescue-20261116';
-import {loadRescueTruck} from './imported-rescue-truck.js?v=rescue-20261116';
+import {createTanker,TANKER} from './xinyi-street-tanker.js?v=names-20261208';
+import {createSurveyCar,SURVEY_CAR} from './xinyi-street-survey-car.js?v=names-20261208';
+import {createSmokeTruck,SMOKE_TRUCK} from './xinyi-street-smoke-truck.js?v=names-20261208';
+import {loadSmokeTruck} from './imported-smoke-truck.js?v=names-20261208';
+import {createRescueTruck,RESCUE_TRUCK} from './xinyi-street-rescue-truck.js?v=names-20261208';
+import {loadRescueTruck} from './imported-rescue-truck.js?v=names-20261208';
 import {createInterior} from './xinyi-street-interior.js?v=rolls-20261202';
 import {INTERIOR,EXPOSURE,EQUIPMENT,CARRY_LIMIT,hoseRemaining,layerHeight,buildingFloors} from './xinyi-street-interior-rules.js?v=rolls-20261202';
-import {createGisLayer,writeBack} from './xinyi-street-gis.js?v=s25';
-import {storeKey} from './deployment-store.js?v=s25';
+import {createGisLayer,writeBack} from './xinyi-street-gis.js?v=names-20261208';
+import {storeKey} from './deployment-store.js?v=names-20261208';
 import {unproject} from './xinyi-street-world.js?v=roads-20261202';
 import {buildDistrictBatch} from './geo-district.js';
 import {addLanesToScene} from './xinyi-lanes.js?v=roads-20261202';
@@ -278,7 +278,7 @@ await applyGis();
 placeTruck();standBesideTruck();
 // 頂端通知列（與「按 E 上車」提示分開，避免被覆蓋）。
 let noticeTimer=0;function showNotice(text,ms=5000){$('notice').textContent=text;$('notice').hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{$('notice').hidden=true;},ms);}
-showNotice('信義分隊：水箱車庫內待命；E 上車後 NPC 自動集合，4 人到齊可駛出；T 派遣。'+(gisSummary()?' '+gisSummary()+'；可駕駛水箱車由信義分隊出勤。':''),7000);
+showNotice('信義分隊：11水箱消防車車庫內待命；E 上車後 NPC 自動集合，4 人到齊可駛出；T 派遣。'+(gisSummary()?' '+gisSummary()+'；可駕駛11水箱消防車由信義分隊出勤。':''),7000);
 // 另一個分頁（GIS 頁）更新部署時即時同步（不移動正在駕駛的水箱車）。
 addEventListener('storage',async e=>{if(e.key!==storeKey('xinyi'))return;gisDep=gis?.load()??null;await applyGis();showNotice('已同步 GIS 部署頁的更新'+(gisSummary()?'：'+gisSummary().replace('已載入 GIS 部署：',''):''));});
 
@@ -411,11 +411,11 @@ function sceneCircles(traffic){
 // 地圖標記：傷患區（人數）、救護車停靠點、雲梯車。
 function mapMarkers(){const out=[...(zhuangjing?[zhuangjing.marker()]:[]),...(youBike?.markers(state.x,state.z)??[])];const m=mission?.mci;
  if(m){const left=m.patients.filter(p=>p.state!=='transported'&&p.figure.root.visible);if(left.length){const c=left.reduce((a,p)=>a.add(p.figure.root.position),new T.Vector3()).multiplyScalar(1/left.length);out.push({x:c.x,z:c.z,color:'#f85149',label:`傷患 ${left.length}`});}
-  out.push({x:m.staging.x,z:m.staging.z,color:'#f5f5f5',label:'救護車停靠'});}
+  out.push({x:m.staging.x,z:m.staging.z,color:'#f5f5f5',label:'91救護車停靠'});}
  if(mission?.entry&&mission.phase<6)out.push({x:mission.entry.x,z:mission.entry.z,color:'#ffd33d',label:'建物入口'});
  if(mission)for(const sq of squadKit.squads)for(const v of sq.vehicles)if(v.root.visible&&v.state!=='player')out.push({x:v.x,z:v.z,color:sq.color,label:`${sq.name.slice(1,2)}${v.k+1}`});
  for(const h of mission?.hydrants??[])out.push({x:h.pos.x,z:h.pos.z,color:'#3b82f6',label:'示意消防栓'});
- if(aerial&&(aerial.state.stationed||aerial.state.phase!=='idle')&&aerial.state.frame)out.push({x:aerial.state.frame.x,z:aerial.state.frame.z,color:'#ffb34e',label:'雲梯車'});
+ if(aerial&&(aerial.state.stationed||aerial.state.phase!=='idle')&&aerial.state.frame)out.push({x:aerial.state.frame.x,z:aerial.state.frame.z,color:'#ffb34e',label:'21雲梯消防車'});
  return out;}
 // ---------- 大量傷患（MCI）：現場檢傷與後送順序（訓練示意） ----------
 // 派遣類型選「大量傷患」時，起火建物前方街側另有 8–12 名傷患；中隊長逐一按 K 檢傷，於「後送管理」排定順序與醫院，
@@ -688,7 +688,7 @@ function squadCtx(dt){const m=mission,site=m.site,F=site.floor;
   target:(x,z)=>{let best=null;for(const f of fireList()){if(!(f.intensity>0))continue;const fx=f.site.x-f.site.nx*.5,fz=f.site.z-f.site.nz*.5,d=Math.hypot(fx-x,fz-z,f.site.y-1.2);if(!best||d<best.dist)best={fire:f,x:fx,y:f.site.y,z:fz,dist:d};}return best;},
   knock:(f,amount,sq)=>{if(m.phase>=6)return;const win=indoor.fireWindow();if(f===m.fireMain&&win?.state==='closed'){m.indoor.windowHit+=amount/SQUAD.knock;if(m.indoor.windowHit>1.5)indoor.breakWindow(win.id);return;}
    f.intensity=Math.max(0,f.intensity-amount);if(m.times.water===undefined)m.times.water=m.elapsed;if(m.phase>=3&&m.phase<5)m.phase=5;m.squadWater=(m.squadWater??0)+amount;},
-  relay:sq=>{const v=sq.supply?.v;if(v&&Math.hypot(truck.x-v.x,truck.z-v.z)<80){if(!m.relaySquad){m.relaySquad=sq.name;m.times.supply??=m.elapsed;squadNote(sq,`${sq.name}經消防栓中繼供水給中隊長的水箱車`);}return {x:truck.x,z:truck.z};}m.relaySquad=null;return null;},
+  relay:sq=>{const v=sq.supply?.v;if(v&&Math.hypot(truck.x-v.x,truck.z-v.z)<80){if(!m.relaySquad){m.relaySquad=sq.name;m.times.supply??=m.elapsed;squadNote(sq,`${sq.name}經消防栓中繼供水給中隊長的11水箱消防車`);}return {x:truck.x,z:truck.z};}m.relaySquad=null;return null;},
   pickFloor:(task)=>pickFloor(task,{fireFloor:F,floors:m.indoor.floors,burning:{[F]:m.intensity,[F+1]:m.upper?.intensity??0,[F-1]:m.lower?.intensity??0},assigned:squadKit.squads.filter(s=>s.floor!=null).map(s=>({task:s.task,floor:s.floor}))}),
   enterIndoor:(sq,task,floor)=>{const ranks=squadKit.attackers(sq).map(p=>p.rank);indoor.addTeam({id:sq.i,name:sq.name,task,floor,ranks,onDone:()=>{squadKit.returnFromIndoor(sq,m.entry);squadNote(sq,`${sq.name}已撤出建物、回車旁待命`);renderSquads();}});renderSquads();},
   recallIndoor:sq=>indoor.recallTeam(sq.i)};}
@@ -696,7 +696,7 @@ function updateSquads(dt){if(!mission)return;squadKit.update(dt,squadCtx(dt));up
 function updateTanker(dt){const m=mission;if(!tankerKit||!m)return;
  const moved=tankerKit.update(dt,{t:clock.getElapsed?.()??m.elapsed,now:m.elapsed,truck:{x:truck.x,z:truck.z,water:m.water,capacity:WATER.tank},
   blockers:()=>[...truckCircles(),...life.circles(),...squadKit.circles(),...(surveyKit?.circles()??[]),...(smokeKit?.circles()??[]),...(rescueKit?.circles()??[]),[state.x,state.z,.5]],
-  onArrive:()=>{squadNote(null,`${TANKER.label}抵達現場，待命供水（距中隊長水箱車 ${TANKER.range} m 內自動鋪設水帶）`);renderSquads();},note:t=>squadNote(null,t)});
+  onArrive:()=>{squadNote(null,`${TANKER.label}抵達現場，待命供水（距中隊長11水箱消防車 ${TANKER.range} m 內自動鋪設水帶）`);renderSquads();},note:t=>squadNote(null,t)});
  if(moved>0){m.water=Math.min(WATER.tank,m.water+moved);m.times.supply??=m.elapsed;}}
 function updateSmokeTruck(dt){const m=mission;if(!smokeKit||!m)return;
  smokeKit.update(dt,{t:clock.getElapsed?.()??m.elapsed,now:m.elapsed,
@@ -842,19 +842,19 @@ function loadAerial(){
  aerialLoading??=new GLTFLoader().loadAsync('assets/aerial-ladder.glb').then(gltf=>aerial=createXinyiAerial({scene,source:gltf.scene,createPerson:actionKit.createPerson,ground,obstacleIndex:buildObstacleIndex(district.buildings),crewMembers:stationTeam.people.slice(1,3).map(p=>p.person),onCrewAssign:stationTeam.assignAerial,onCrewReturn:stationTeam.returnAerial})).catch(e=>{aerialLoading=null;throw e;});
  return aerialLoading;
 }
-loadAerial().then(a=>{a.park(spawn.aerial);gis?.hide('aerial');syncAerialUi();}).catch(e=>showNotice('分隊雲梯車載入失敗，可按 L 重試：'+e.message,10000));
+loadAerial().then(a=>{a.park(spawn.aerial);gis?.hide('aerial');syncAerialUi();}).catch(e=>showNotice('21雲梯消防車載入失敗，可按 L 重試：'+e.message,10000));
 function setAerialMode(mode){aerialMode=mode;previewGroup.visible=mode==='preview';aerialPreview=null;aerialTimer=0;syncAerialUi();}
 function aerialSite(){return mission&&mission.phase<6?mission.site:null;}
 async function aerialAction(){
  const site=aerialSite();
  if(!site){flashHint(mission?'火勢已控制，不需再配置雲梯':'雲梯作業需先派遣火警（T）');return;}
- if(state.mode!=='walk'){flashHint('請下車，站在預定的雲梯車中心位置再按 L');return;}
+ if(state.mode!=='walk'){flashHint('請下車，站在預定的21雲梯消防車中心位置再按 L');return;}
  if(aerial?.state.phase==='ground'){const r=aerial.raiseToFire(currentLoad(false));flashHint(r.ok?`升梯前往起火窗口（籃架距外牆 ${r.standoff} m）出水`:'無法升梯出水：'+r.reason+'；可按「收梯」');syncAerialUi();return;}
  if(aerial?.canRetract()){if(aerial.retract())flashHint('收梯中：收回梯架，人員下車，再收支腿');syncAerialUi();return;}
  if(aerial&&!['idle','parked'].includes(aerial.state.phase))return;
  if(aerialMode!=='preview'){
-  if(!aerial){$('aerialStatus').textContent='載入雲梯車型…';try{await loadAerial();}catch(e){flashHint('雲梯車型無法載入：'+e.message);syncAerialUi();return;}}
-  setAerialMode('preview');flashHint('走到預定的雲梯車中心位置（車身會與起火面平行），綠色表示作業距離符合，再按 L 確認');return;
+  if(!aerial){$('aerialStatus').textContent='載入21雲梯消防車車型…';try{await loadAerial();}catch(e){flashHint('21雲梯消防車車型無法載入：'+e.message);syncAerialUi();return;}}
+  setAerialMode('preview');flashHint('走到預定的21雲梯消防車中心位置（車身會與起火面平行），綠色表示作業距離符合，再按 L 確認');return;
  }
  // 有受困者待救時先救人（籃架到受困者窗口），否則到起火窗口出水。
  const victim=mission.victim?.state==='waiting'?mission.victim:null;
@@ -864,7 +864,7 @@ async function aerialAction(){
  mission.times.aerialStart=mission.elapsed;
  // 中隊長移到車尾外側，避免與車身重疊。
  const [ox,oz]=fromFrameXZ(r.frame,8,3.2),p=colliders.resolve(ox,oz,.4);state.x=p.x;state.z=p.z;
- flashHint(`雲梯車到位（距外牆 ${r.dist.toFixed(1)} m、籃架距窗口外 ${r.standoff} m）：支腿展開→人員登車→升梯`+(victim?'→救出受困者':'→出水')+(r.warnings.length?'。注意：'+r.warnings.join('、'):''));
+ flashHint(`21雲梯消防車到位（距外牆 ${r.dist.toFixed(1)} m、籃架距窗口外 ${r.standoff} m）：支腿展開→人員登車→升梯`+(victim?'→救出受困者':'→出水')+(r.warnings.length?'。注意：'+r.warnings.join('、'):''));
  syncAerialUi();
 }
 function syncAerialUi(){
@@ -895,7 +895,7 @@ function updateAerial(dt){
  if(e)syncAerialUi();
 }
 $('aerialBtn').onclick=()=>aerialAction();
-$('aerialCancel').onclick=()=>{if(aerialMode==='preview'){setAerialMode(null);flashHint('已取消雲梯配置');}else if(aerial?.state.phase==='ground'){if(aerial.retract())flashHint('收梯中：收回梯架，人員下車，再收支腿');syncAerialUi();}else if(aerial?.dismiss()){aerial.park(spawn.aerial);gis?.hide('aerial');flashHint('雲梯車撤離回信義分隊（直接到位示意）');syncAerialUi();}};
+$('aerialCancel').onclick=()=>{if(aerialMode==='preview'){setAerialMode(null);flashHint('已取消雲梯配置');}else if(aerial?.state.phase==='ground'){if(aerial.retract())flashHint('收梯中：收回梯架，人員下車，再收支腿');syncAerialUi();}else if(aerial?.dismiss()){aerial.park(spawn.aerial);gis?.hide('aerial');flashHint('21雲梯消防車撤離回信義分隊（直接到位示意）');syncAerialUi();}};
 $('missionBtn').onclick=()=>startMission();$('missionAbort').onclick=()=>{if(confirm('取消目前任務？'))endMission();};
 $('reportAgain').onclick=()=>{endMission();startMission();};$('reportClose').onclick=()=>{$('missionReport').hidden=true;};
 $('tHose').onclick=()=>toggleHose();
@@ -1095,7 +1095,7 @@ $('gisSave').onclick=()=>{if(!geoModels){$('gisSaveNote').textContent='車型清
  const ap=aerial&&aerial.state.phase!=='idle'&&aerial.state.frame?{x:aerial.state.frame.x,z:aerial.state.frame.z,heading:aerial.state.frame.heading+Math.PI/2}:null;
  const saved=writeBack(gis?.load(),{engine:{x:truck.x,z:truck.z,heading:truck.heading},aerial:ap},geoModels);
  if(!saved){$('gisSaveNote').textContent='無法存入這台裝置的瀏覽器（可能停用了網站資料）。';return;}
- gisDep=saved;applyGis();$('gisSaveNote').textContent='已存回：第一車組'+(ap?'與雲梯車':'')+'位置。開啟 GIS 頁的部署試用即可看到（同一瀏覽器）。';};
+ gisDep=saved;applyGis();$('gisSaveNote').textContent='已存回：第一車組'+(ap?'與21雲梯消防車':'')+'位置。開啟 GIS 頁的部署試用即可看到（同一瀏覽器）。';};
 $('resume').onclick=()=>setPaused(false);$('help').onclick=()=>setPaused(!state.paused);
 $('menu').addEventListener('pointerdown',e=>{if(e.target===$('menu'))setPaused(false);});
 function bindSeg(id,get,set){const seg=$(id),sync=()=>{for(const b of seg.children)b.classList.toggle('on',b.dataset.v===String(get()));};for(const b of seg.children)b.onclick=()=>{set(b.dataset.v);sync();saveSettings();};sync();return sync;}
