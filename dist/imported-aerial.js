@@ -12,11 +12,11 @@ if(!slew||!elevation||!level||!floor||extensions.some(o=>!o))throw new Error('Mi
 for(const o of a.root.children){if(o.isMesh)o.visible=false;}a.truck.root.visible=false;a.turntable.visible=false;a.booms.forEach(o=>o.visible=false);a.basket.children.forEach(o=>o.visible=false);
 source.position.set(aerialStaging.x,-.065,aerialStaging.z);a.root.add(source);a.importedVisual=source;source.updateMatrixWorld(true);
 const floorBox=new T.Box3().setFromBufferAttribute(floor.geometry.attributes.position),anchor=floorBox.getCenter(new T.Vector3());anchor.y=floorBox.max.y;
-const targetWorld=()=>floor.localToWorld(anchor.clone());const rest=targetWorld();
+const targetWorld=()=>floor.localToWorld(anchor.clone());let rest=targetWorld();
 const swivel=createCageSwivel(level,floor,anchor),nativeMonitor=createNativeMonitor(source,swivel);
 a.monitor.bindNative(nativeMonitor);
 const nativeGate=get('Cage_gate');let hinge=null;if(nativeGate){const b=new T.Box3().setFromObject(nativeGate);hinge=new T.Group();hinge.position.copy(swivel.worldToLocal(new T.Vector3(b.min.x,b.min.y,b.min.z)));swivel.add(hinge);hinge.updateWorldMatrix(true,false);hinge.attach(nativeGate);}
-const motion=createAerialMotion(source,{slew,elevation,level,floor,extensions,anchor});
+let motion=createAerialMotion(source,{slew,elevation,level,floor,extensions,anchor});
 a.motion=motion;nativeMonitor.validate=()=>motion.clearance().safe;
 let cageYaw=0,cageYawTarget=0;
 a.canAdjustCage=()=>!a.nativePose?.blocked&&(a.elapsed===38||(a.elapsed>=70&&(!a.mission||a.mission.arrived)));
@@ -34,12 +34,24 @@ a.groundTarget.set(15,.2,15.5);
 // Keep the requested facade position exact. Never substitute a far-side target
 // to mask an unreachable pose in this imported rig.
 a.setMissionPlanner(destination=>motion.plan(destination));
-const initialPlan=motion.plan(a.target);
+let initialPlan=motion.plan(a.target);
 let currentMission=null,missionPlan=null,landingPlan=null,blocked=false;
 a.setMotionGuard?.(action=>action==='accept'?Boolean(a.nativePose?.ready&&!blocked):!blocked);
 a.truck.lights.length=0;source.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;if(/beacon|warning|LED strip/i.test(o.material?.name||'')){o.material=o.material.clone();o.material.color.set('#c61f16');o.material.emissive.set('#ff180a');o.userData.flashPhase=new T.Box3().setFromObject(o).getCenter(new T.Vector3()).z>source.position.z?0:Math.PI;a.truck.lights.push(o)}});
 const grounding=createGrounding(source);a.grounding=grounding;
 const collider=new T.Mesh(new T.BoxGeometry(10.1,2.7,2.5),new T.MeshBasicMaterial());collider.position.set(aerialStaging.x,1.3,aerialStaging.z);collider.visible=false;a.root.add(collider);
+// 停車位置選擇：救援開始前可換位置。整車（含支腿、登車踏階、轉台中心、地面接應點 X）平移，
+// 地面接應點：近側車道停車時在對向車道（z 15.5），停對向車道時改在兩車道之間（z 12.5）。重新建立雲梯動作規劃；到不了二樓待救者或地面接應點時退回原位置並回報原因。只做平移，車頭方向不變。
+let parkingLocked=false;const startRescue=a.start.bind(a);a.start=()=>{const ok=startRescue();if(ok)parkingLocked=true;return ok;};
+a.parking={x:aerialStaging.x,z:aerialStaging.z};
+a.setParking=(x,z)=>{
+ if(parkingLocked||a.elapsed>0)return {ok:false,reason:'救援已開始，不能更換停車位置；請重新演練。'};
+ const from={x:source.position.x,z:source.position.z},shift=(dx,dz)=>{const d=new T.Vector3(dx,0,dz);source.position.add(d);collider.position.add(d);grounding.steps.forEach(p=>p.add(d));a.pivot?.add(d);a.groundTarget.x+=dx;a.groundTarget.z=source.position.z>=12?12.5:15.5;source.updateMatrixWorld(true);};
+ const rebuild=()=>{motion=createAerialMotion(source,{slew,elevation,level,floor,extensions,anchor});a.motion=motion;rest=targetWorld();initialPlan=motion.plan(a.target);landingPlan=null;return !initialPlan?'二樓待救者':!motion.plan(a.groundTarget)?'地面接應點':'';};
+ shift(x-from.x,z-from.z);
+ const miss=rebuild();if(miss){shift(from.x-x,from.z-z);rebuild();return {ok:false,miss,reason:`此位置雲梯無法到達${miss}（場景避碰檢核），已保留原位置。`};}
+ a.parking={x,z};a.updateImported(0);return {ok:true};
+};
 const feet=(p,pos)=>{p.body.position.copy(pos);p.body.updateWorldMatrix(true,true);p.body.position.y+=pos.y-Math.min(...p.boots.map(b=>new T.Box3().setFromObject(b).min.y));};
 const smooth=x=>{x=T.MathUtils.clamp(x,0,1);return x*x*(3-2*x)};
 a.updateImported=(dt=1/60)=>{const t=a.elapsed,spread=smooth((t-5)/4),down=smooth((t-9)/3);grounding.update(spread,down);

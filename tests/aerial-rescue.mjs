@@ -18,3 +18,20 @@ for(const floor of [5,6]){const previous=a.mission,pose=a.motion.pose;assert(!a.
 assert(a.assignMission(4,'查看'));for(let i=0;i<160;i++)tick();const p=a.nativePose.position.clone(),angles=a.motion.pose,time=a.mission.time;for(let i=0;i<20;i++)tick(false);assert(a.nativePose.position.distanceTo(p)<1e-9);assert.equal(a.mission.time,time);assert.deepEqual(a.motion.pose,angles);
 assert(a.assignMission(3,'查看'));while(a.mission.time<17)tick();assert(a.mission.arrived);
 console.log({frames,minZ,elapsed:a.elapsed,stages:messages.map(x=>x.stage),last:a.nativePose.position.toArray()});
+
+// 停車位置選項：每個選項都能完成接人下降與後續任務，全程不受阻、無碰撞；救援開始後不能換位置；偏西會被拒絕且回到原位。
+{const {aerialParkingOptions}=await import('../dist/staging.js');
+ for(const o of aerialParkingOptions){
+  const b=createAerialRescue(new T.Scene(),person,()=>{});applyAerialModel(b,await load());
+  const r=b.setParking(o.x,o.z);assert(r.ok,o.key+' '+r.reason);assert.deepEqual(b.parking,{x:o.x,z:o.z});
+  assert(Math.abs(b.importedVisual.position.x-o.x)<1e-9&&Math.abs(b.importedVisual.position.z-o.z)<1e-9);
+  b.start();assert(!b.setParking(0,10).ok,'救援開始後鎖定位置');
+  const run=n=>{for(let i=0;i<n;i++){b.update(.1,true);b.updateImported(.1);assert(!b.nativePose.blocked,o.key+' blocked at '+b.elapsed);assert(b.motion.clearance().safe,o.key+' collision');}};
+  run(400);assert(b.nativePose.ready,o.key+' 籃架到位');assert(b.accept());run(1200);assert.equal(b.elapsed,70,o.key+' 完成接人下降');
+  assert(Math.abs(b.groundTarget.z-(o.z>=12?12.5:15.5))<1e-9,'地面接應點依車道');
+  for(const [f,task] of [[3,'查看'],[2,'返回待命']]){assert(b.assignMission(f,task),o.key+' '+f+task);run(220);assert(b.mission.arrived,o.key+' '+f+task+' 到位');}
+ }
+ const c=createAerialRescue(new T.Scene(),person,()=>{});applyAerialModel(c,await load());
+ const bad=c.setParking(-4,10);assert(!bad.ok&&bad.miss==='二樓待救者');assert.deepEqual(c.parking,{x:0,z:10});assert(Math.abs(c.importedVisual.position.x)<1e-9,'失敗時回到原位');
+ c.start();c.accept();}
+console.log('aerial parking options ok');
