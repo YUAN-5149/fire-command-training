@@ -7,7 +7,7 @@ import {createPatients} from './patients.js';
 import {createFireControls} from './fire-controls.js';
 import {loadFireEngine,createImportedEngine} from './imported-engine.js?v=names-20261208';
 import {loadWaterTanker,createImportedTanker} from './imported-tanker.js?v=names-20261208';
-import {loadSurveyCar,createImportedSurveyCar} from './imported-survey-car.js?v=names-20261208';
+import {loadSurveyCar,createImportedSurveyCar} from './imported-survey-car.js?v=chrome-20261227';
 import {loadSmokeTruck,createImportedSmokeTruck} from './imported-smoke-truck.js?v=names-20261208';
 import {loadRescueTruck,createImportedRescueTruck} from './imported-rescue-truck.js?v=names-20261208';
 import {addWalkableSlab,addInteriorStairs,addInteriorPartitions} from './interior-access.js';

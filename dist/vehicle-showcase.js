@@ -3,6 +3,7 @@ import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {MeshoptDecoder} from './vendor/jsm/libs/meshopt_decoder.module.js';
+import {applyChrome} from './vehicle-chrome.js?v=chrome-20261227';
 
 // 檔案與版本號與遊戲中載入的相同，可共用瀏覽器快取。所有模型車頭朝 -X、公尺、輪胎底在 0。
 export const VEHICLES=[
@@ -51,7 +52,7 @@ function start(){
  for(const v of VEHICLES){const b=document.createElement('button');b.className='vcard';b.dataset.key=v.key;b.innerHTML=`<b>${v.name}</b><span>${v.desc}</span>`;b.onclick=()=>show(v.key);list.append(b);}
 
  function load(v){
-  if(!cache.has(v.key))cache.set(v.key,new Promise((ok,fail)=>loader.load(new URL(v.file,import.meta.url).href,g=>ok(g.scene),e=>{if(e.total&&token===v.token)progress(e.loaded/e.total);},fail)).catch(e=>{cache.delete(v.key);throw e;}));
+  if(!cache.has(v.key))cache.set(v.key,new Promise((ok,fail)=>loader.load(new URL(v.file,import.meta.url).href,g=>{if(v.key==='survey')applyChrome(g.scene);ok(g.scene);},e=>{if(e.total&&token===v.token)progress(e.loaded/e.total);},fail)).catch(e=>{cache.delete(v.key);throw e;}));
   return cache.get(v.key);
  }
  // 載入進度條：下載量推進到 95%，模型解析完再跑到 100% 才顯示車輛；沒有進度事件（快取、無檔案大小）時緩慢前進不停住。
