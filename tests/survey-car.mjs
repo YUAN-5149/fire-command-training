@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as T from 'three';
 import {SURVEY_CAR,createSurveyCar} from '../dist/xinyi-street-survey-car.js';
+import {applyChrome,reflectionMap} from '../dist/vehicle-chrome.js';
 import {staging,aerialStaging,tankerStaging,surveyCarStaging} from '../dist/staging.js';
 
 // 臺北市消防局 Outlander 勤務車（第三代小改款，依實車照片）GLB：骨架節點、警示燈材質與外廓尺寸。
@@ -76,4 +77,18 @@ const spun=kit.vehicle.wheels[0].rotation.z;assert(Math.abs(spun*SURVEY_CAR.tyre
 assert.equal(kit.vehicle.log.at(-1).text,SURVEY_CAR.arriveText);
 assert.equal(kit.update(.5,{t,now:t,truck:{x:pose.x+5,z:pose.z,water:0,capacity:2000}}),0,'不補水');
 assert.equal(kit.circles().length,2);kit.hide();assert.equal(kit.circles().length,0);
+
+// 鍍鉻反射：場景沒有環境貼圖時全金屬會畫成黑色，銀色金屬材質必須掛反射圖；車漆、玻璃、燈罩不變。
+{
+ const metals=gl.materials.filter(m=>['Chrome','Satin silver','Wheel alloy','Brake disc'].includes(m.name));assert.equal(metals.length,4,'GLB 仍有四種銀色金屬材質（改名會讓反射失效）');
+ const mesh=n=>new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({name:n})),car=new T.Group();
+ for(const m of gl.materials)car.add(mesh(m.name));
+ const chrome=applyChrome(car);
+ assert.equal(chrome.materials.size,4);for(const o of car.children)assert.equal(!!o.material.envMap,metals.some(m=>m.name===o.material.name),o.material.name);
+ chrome.setNight(1);for(const m of chrome.materials)assert(m.envMapIntensity>0&&m.envMapIntensity<.25,'夜間調暗');
+ chrome.setNight(0);for(const m of chrome.materials)assert.equal(m.envMapIntensity,1);
+ assert(reflectionMap().image.width/4>=16,'反射圖寬度至少 64，否則 three.js 轉出的反射是黑的');
+ // 反射圖第 0 列朝下：天空要比地面亮。
+ const {data,width,height}=reflectionMap().image,row=y=>data[y*width*4];assert(row(height*.7|0)>row(height*.2|0)+60,'上方是天空');
+}
 console.log('survey-car OK',size.toArray().map(v=>v.toFixed(3)).join(' x '));

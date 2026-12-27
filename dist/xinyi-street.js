@@ -38,6 +38,7 @@ import {generateCasualties,loadAmbulance,transportReference,mciComplete,priority
 import {createSquads,SQUAD,pickFloor} from './xinyi-street-squads.js?v=garage-20261023';
 import {createTanker,TANKER} from './xinyi-street-tanker.js?v=names-20261208';
 import {createSurveyCar,SURVEY_CAR} from './xinyi-street-survey-car.js?v=names-20261208';
+import {applyChrome} from './vehicle-chrome.js?v=chrome-20261227';
 import {createSmokeTruck,SMOKE_TRUCK} from './xinyi-street-smoke-truck.js?v=names-20261208';
 import {loadSmokeTruck} from './imported-smoke-truck.js?v=names-20261208';
 import {createRescueTruck,RESCUE_TRUCK} from './xinyi-street-rescue-truck.js?v=names-20261208';
@@ -315,13 +316,14 @@ function toggleVehicle(){
 }
 function toggleSiren(){if(state.mode!=='drive')return;truck.siren=!truck.siren;syncUi();}
 function cycleTime(){const order=Object.keys(TIME_PRESETS);applyTime(order[(order.indexOf(state.time)+1)%order.length]);quality.apply();syncTime();}
+let surveyKit=null,surveyChrome=null;
 function applyTime(name){
  state.time=name;const p=TIME_PRESETS[name],az=p.az*Math.PI/180,el=p.el*Math.PI/180;
  sunDir.set(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el));
  sky.material.uniforms.top.value.set(p.top);sky.material.uniforms.horizon.value.set(p.horizon);scene.fog.color.set(p.horizon);scene.fog.near=p.fogNear;scene.fog.far=p.fogFar;
  hemi.intensity=p.hemiI;hemi.color.set(p.hemiSky);hemi.groundColor.set(p.hemiGround);sun.intensity=p.sunI;sun.color.set(p.sun);
  for(const m of lampHeads)m.emissiveIntensity=p.lights*2;glow.visible=p.lights>0;truck.headlight.intensity=p.lights*60;
- detailMats.glass.emissiveIntensity=p.windows*.9;farMat.emissiveIntensity=p.windows*1.2;if(facadeSigns)facadeSigns.emissiveIntensity=p.lights*.55;shophouse?.setNight(p.lights);eocDetail?.setNight(p.lights);life.setLights(p.lights);zhuangjing?.setNight(p.lights);syncUi();
+ detailMats.glass.emissiveIntensity=p.windows*.9;farMat.emissiveIntensity=p.windows*1.2;if(facadeSigns)facadeSigns.emissiveIntensity=p.lights*.55;shophouse?.setNight(p.lights);eocDetail?.setNight(p.lights);life.setLights(p.lights);zhuangjing?.setNight(p.lights);surveyChrome?.setNight(p.lights);syncUi();
 }
 function syncUi(){
  if(state.mode!=='walk')state.run=false;syncRunButtons();
@@ -674,7 +676,7 @@ const squadKit=createSquads({scene,template:truck.template,createPerson:actionKi
 squadKit.setRouter((x0,z0,x1,z1)=>findRoute(routeGraphs.drive,x0,z0,x1,z1));squadKit.build(SQUAD.count);
 // 水庫車「信義61」：背景載入，載入失敗不影響其他功能（派遣時略過）。
 // 消防局勤務車（Outlander）：背景載入，失敗不影響其他功能。
-let surveyKit=null;new GLTFLoader().loadAsync('assets/survey-car.glb?v=survey-20261025').then(g=>{surveyKit=createSurveyCar({scene,template:g.scene,ground,colliders,graph:routeGraphs.drive,label:squadKit.label});surveyKit.setRouter((x0,z0,x1,z1)=>findRoute(routeGraphs.drive,x0,z0,x1,z1));}).catch(e=>console.warn('勤務車模型載入失敗',e));
+new GLTFLoader().loadAsync('assets/survey-car.glb?v=survey-20261025').then(g=>{surveyChrome=applyChrome(g.scene,TIME_PRESETS[state.time]?.lights??0);surveyKit=createSurveyCar({scene,template:g.scene,ground,colliders,graph:routeGraphs.drive,label:squadKit.label});surveyKit.setRouter((x0,z0,x1,z1)=>findRoute(routeGraphs.drive,x0,z0,x1,z1));}).catch(e=>console.warn('勤務車模型載入失敗',e));
 // 排煙車「劍潭76」：meshopt 壓縮的網頁版模型（約 0.9 MB），背景載入，失敗不影響其他功能。
 // 救助器材車「信義71」：meshopt 壓縮的網頁版模型（約 0.85 MB），背景載入，失敗不影響其他功能。
 let rescueKit=null;loadRescueTruck().then(g=>{rescueKit=createRescueTruck({scene,template:g,ground,colliders,graph:routeGraphs.drive,label:squadKit.label});rescueKit.setRouter((x0,z0,x1,z1)=>findRoute(routeGraphs.drive,x0,z0,x1,z1));}).catch(e=>console.warn('救助器材車模型載入失敗',e));

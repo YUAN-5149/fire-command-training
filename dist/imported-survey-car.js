@@ -1,8 +1,11 @@
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
+import {applyChrome} from './vehicle-chrome.js?v=chrome-20261227';
 // 臺北市消防局 Outlander 勤務車（Blender 自製模型，依實車照片；車頭朝 -X、公尺、輪胎底在 0）。
 export async function loadSurveyCar(){
- return (await new GLTFLoader().loadAsync(new URL('./assets/survey-car.glb?v=survey-20261025',import.meta.url).href)).scene;
+ const scene=(await new GLTFLoader().loadAsync(new URL('./assets/survey-car.glb?v=survey-20261025',import.meta.url).href)).scene;
+ applyChrome(scene);
+ return scene;
 }
 // 同水庫車：先把 -X 車頭轉到場景 -Z，再由停車朝向轉向。
 export function createImportedSurveyCar(scene,template,x,z){
