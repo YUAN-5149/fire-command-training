@@ -49,5 +49,6 @@ export function createRealisticTrees({scene,assets,ground,street=[],supplemental
  function addHedges(data){let n=0;for(const [hi,h] of (data?.hedges??[]).entries())h.points.forEach(([x,z,ry],j)=>{const model=shrubModels[(hi+j)%shrubModels.length];if(!model)return;
    records.push({id:'hedge-'+hi+'-'+j,x,z,ry,scale:h.scale??1,kind:model.kind,source:'shrub',level:-1,tint:.86+((hi*5+j)%5)*.035,hedge:h.name});n++;});
   if(n){rebuild();if(appearance!=='auto')setAppearance(appearance);}return n;}
- return {group,records,batches,stats,hedgeReplacements,update,replaceEoc,addHedges,setQuality,setVisible,setAppearance,setEocHedgesVisible};
+ function setHedgeVisible(name,on){for(const r of records)if(r.hedge===name)r.hiddenDuplicate=!on;force=true;}
+ return {group,records,batches,stats,hedgeReplacements,update,replaceEoc,addHedges,setHedgeVisible,setQuality,setVisible,setAppearance,setEocHedgesVisible};
 }
