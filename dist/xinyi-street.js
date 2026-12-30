@@ -1,9 +1,9 @@
 import {createMappedStreetSurfaces} from './xinyi-songzhi-street.js?v=alignment-20261203';
-import {createSongrenAlignment} from './xinyi-songren-alignment.js?v=alignment-20261203';
-import {roadReviewSites} from './xinyi-road-review.js?v=songren-20261203';
+import {createSongrenAlignment} from './xinyi-songren-alignment.js?v=songren-curb-v1';
+import {roadReviewSites} from './xinyi-road-review.js?v=songren-curb-v1';
 import {createEocSidewalks} from './xinyi-eoc-sidewalks.js?v=hedge-20261202';
 import {createShortGrass,createLawnGrass,installGrassShaderFallback} from './xinyi-short-grass.js?v=lawn-tiles-20261104';
-import {loadTreeAssets,createRealisticTrees} from './xinyi-realistic-trees.js?v=hedge-20261202';
+import {loadTreeAssets,createRealisticTrees} from './xinyi-realistic-trees.js?v=songren-curb-v1';
 import {treeInstances} from './xinyi-trees.js?v=5';
 import {applyEocFrontage,reviewEocGreen} from './xinyi-eoc-frontage.js?v=photo-20261027';
 import {createWalkSurface,placeCharacterFeet} from './xinyi-walk-surface.js?v=ground-20261023';
@@ -25,7 +25,7 @@ import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {createActionScene} from './action-scene.js?v=lite-20261203';
 import {tameMaterials} from './xinyi-material-budget.js?v=lite-20261203';
 import {rigWheels} from './wheel-rig.js?v=s25';
-import {createStreetLife,TIME_PRESETS,createSky,litWindows} from './xinyi-street-life.js?v=alignment-20261203';
+import {createStreetLife,TIME_PRESETS,createSky,litWindows} from './xinyi-street-life.js?v=songren-curb-v1';
 import {buildRouteGraph,findRoute,roadLabels} from './xinyi-street-nav.js?v=s25';
 import {createBigMap} from './xinyi-street-map.js?v=roads-20261023';
 import {createAudio} from './xinyi-street-audio.js?v=s25';
@@ -243,8 +243,8 @@ const exclude=new Set([357399,265936,266115,266138,...zhuangjingIds]);(function 
 const songrenAlignment=createSongrenAlignment({T,scene,laneMesh,laneData,features:navigationFeatures,ground,trees:furniture?.trees??[]});
 $('songrenAlignment').disabled=!songrenAlignment;$('songrenAlignment').checked=!!songrenAlignment;
 $('songrenAlignment').onchange=()=>songrenAlignment?.setVisible($('songrenAlignment').checked);
-$('songrenAlignmentStatus').textContent=songrenAlignment?'松仁路158號附近約60公尺：照片核對雙黃線及兩側各兩條一般車道，保留原圖資樹位，移除本段示意補植。標線、外側停靠帶及樹穴尺寸待量測；樹列與路緣精確對位待核對。':'未取得完整校正資料，保留原標線。';
-const life=createStreetLife(scene,{features:streets.features,buildings:district.buildings,ground,colliders,fixtures,exclude,spawn,markings:!laneData,busFeatures:navigationFeatures,treeFilter:songrenAlignment?.allowSupplemental});
+$('songrenAlignmentStatus').textContent=songrenAlignment?'松仁路158號附近約60公尺，依2025年1月街景補植栽帶、停車格、紅線及轉向箭頭。格數、編號、車輛、標線位置及尺寸為示意，保留圖資樹位，高差待量測。':'未取得完整校正資料，保留原標線。';
+const life=createStreetLife(scene,{features:streets.features,buildings:district.buildings,ground,colliders,fixtures,exclude,spawn,markings:!laneData,busFeatures:navigationFeatures,curb:songrenAlignment,treeFilter:songrenAlignment?.allowSupplemental});
 // Only hide old crowns after both geometry and textures loaded successfully.
 shortGrassReady=true;if(eocRoot)setupShortGrass();
 // 逐街精修所見草坪（照片確認為草坪的綠地）長短草，與 EOC 短草同一套 GrassLayer
@@ -252,7 +252,7 @@ fetch('assets/street-lawns-xinyi.json?v=2').then(r=>r.ok?r.json():null).then(d=>
 const treeChoice=$('treeAppearance'),requestedTree=new URLSearchParams(location.search).get('trees');if([...treeChoice.options].some(o=>o.value===requestedTree))treeChoice.value=requestedTree;
 function describeTreeStyle(){const label=treeChoice.selectedOptions[0]?.textContent;$('treeAssetStatus').textContent=treeChoice.value==='auto'?'已載入十二種一般樹形（含六種新增茂密樹形）、四種樹種外觀與三種灌木。樹位沿用既有資料；樹種與現場尺寸待核對。':'目前為 '+label+'；沿用原樹位並限制原有樹冠範圍，屬外觀與季節示意，不代表現場樹種。';}
 treeChoice.onchange=()=>{if(treeForest?.setAppearance(treeChoice.value))describeTreeStyle();};
-loadTreeAssets().then(assets=>{treeForest=createRealisticTrees({scene,assets,ground:walkSurface,street:treeInstances(furniture?.trees??[]),supplemental:life.groups.trees.children.find(m=>m.isInstancedMesh)});if(eocRoot)treeForest.replaceEoc(eocRoot);refreshEocHedges();fetch('assets/street-hedges-xinyi.json?v=6').then(r=>r.ok?r.json():null).then(h=>treeForest.addHedges(h)).catch(()=>{});scene.traverse(o=>{if(o.name==='street trees')o.visible=false;});life.groups.trees.visible=false;treeForest.setVisible(forestVisible);treeForest.setQuality(forestQuality);treeForest.setAppearance(treeChoice.value);treeChoice.disabled=false;describeTreeStyle();}).catch(e=>{console.warn('Tree assets unavailable; original trees retained',e);$('treeAssetStatus').textContent='新樹木素材未載入，暫時保留原樹木；請重新整理。';});
+loadTreeAssets().then(assets=>{treeForest=createRealisticTrees({scene,assets,ground:walkSurface,street:treeInstances(furniture?.trees??[]),supplemental:life.groups.trees.children.find(m=>m.isInstancedMesh)});songrenAlignment?.attachForest(treeForest);if(eocRoot)treeForest.replaceEoc(eocRoot);refreshEocHedges();fetch('assets/street-hedges-xinyi.json?v=6').then(r=>r.ok?r.json():null).then(h=>treeForest.addHedges(h)).catch(()=>{});scene.traverse(o=>{if(o.name==='street trees')o.visible=false;});life.groups.trees.visible=false;treeForest.setVisible(forestVisible);treeForest.setQuality(forestQuality);treeForest.setAppearance(treeChoice.value);treeChoice.disabled=false;describeTreeStyle();}).catch(e=>{console.warn('Tree assets unavailable; original trees retained',e);$('treeAssetStatus').textContent='新樹木素材未載入，暫時保留原樹木；請重新整理。';});
 $('busStatus').textContent=life.busStats.count?'已接入最多 '+life.busStats.count+' 輛示意公車，沿較寬幹道路段行駛；非實際營運路線或時刻。':'目前資料沒有適合的寬幹道路段，暫不生成公車。';
 const sky=createSky();scene.add(sky);
 const audio=createAudio();
@@ -1108,7 +1108,7 @@ const syncTime=bindSeg('timeSeg',()=>state.time,v=>{applyTime(v);quality.apply()
 $('showFps').checked=settings.showFps;$('fps').hidden=!settings.showFps;$('showFps').onchange=()=>{settings.showFps=$('showFps').checked;$('fps').hidden=!settings.showFps;saveSettings();};
 $('sens').value=settings.sens;$('sensValue').textContent=(+settings.sens).toFixed(1)+'×';$('sens').oninput=()=>{settings.sens=+$('sens').value;$('sensValue').textContent=settings.sens.toFixed(1)+'×';saveSettings();};
 $('invertY').checked=settings.invertY;$('invertY').onchange=()=>{settings.invertY=$('invertY').checked;saveSettings();};
-function setLifeVisible(group,visible){life.groups[group].visible=group==='trees'&&treeForest?false:visible;if(group==='trees'){forestVisible=visible;treeForest?.setVisible(visible);}if(group==='markings'&&laneMesh)for(const m of laneMesh.children)if(m.userData.inferredPaint)m.visible=visible;if(group==='markings')songrenAlignment?.setMarkingsVisible(visible);}
+function setLifeVisible(group,visible){life.groups[group].visible=group==='trees'&&treeForest?false:visible;if(group==='trees'){forestVisible=visible;songrenAlignment?.setTreesVisible(visible);treeForest?.setVisible(visible);}if(group==='markings'&&laneMesh)for(const m of laneMesh.children)if(m.userData.inferredPaint)m.visible=visible;if(group==='traffic')songrenAlignment?.setTrafficVisible(visible);if(group==='markings')songrenAlignment?.setMarkingsVisible(visible);}
 for(const [id,group] of [['lifeTraffic','traffic'],['lifePeople','people'],['lifeShops','shops'],['lifeMarkings','markings'],['lifeTrees','trees']]){const box=$(id);box.checked=settings.life[group];setLifeVisible(group,box.checked);box.onchange=()=>{setLifeVisible(group,box.checked);settings.life[group]=box.checked;saveSettings();};}
 $('roadReviewSelect').replaceChildren(...roadViews.map((s,i)=>new Option(s.name,String(i))));$('roadReviewButton').disabled=!roadViews.length;$('roadNext').disabled=!roadViews.length;
 $('roadFacing').onchange=()=>{if(!roadReview)reviewRoads();else setPaused(false);};refreshRoadFacing();

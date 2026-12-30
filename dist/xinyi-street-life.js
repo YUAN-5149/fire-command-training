@@ -148,7 +148,7 @@ function vehicleKit(kind){
  throw Error('Unknown traffic vehicle: '+kind);
 }
 
-export function createStreetLife(scene,{features,buildings,ground,colliders,fixtures,exclude,spawn,markings=true,busFeatures=features,treeFilter=()=>true}){
+export function createStreetLife(scene,{features,buildings,ground,colliders,fixtures,exclude,spawn,markings=true,busFeatures=features,treeFilter=()=>true,curb=null}){
  const life={groups:{},night:0};
  // 標線
  {const m=markings?buildLaneMarkings(features,ground):{groups:{},lines:0},g=new T.Group();for(const [color,arr] of Object.entries(m.groups)){if(!arr.index.length)continue;const mesh=new T.Mesh(geom(arr.position,arr.index),new T.MeshStandardMaterial({color:color==='white'?'#ecebe4':'#e3b23c',roughness:.7,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5}));mesh.receiveShadow=true;g.add(mesh);}scene.add(g);life.groups.markings=g;life.markingStats=m;}
@@ -211,7 +211,7 @@ export function createStreetLife(scene,{features,buildings,ground,colliders,fixt
    const dv=Math.max(-8*dt,Math.min(3*dt,target-veh.v));veh.brake=dv<-.5*dt||target===0?1:0;veh.v+=dv;veh.s+=veh.v*dt;
    while(veh.s>veh.lane.length){if(veh.kit.bus&&!busContinuations(veh.lane).length){veh.s=Math.max(0,veh.lane.length-7.5);veh.v=0;break;}veh.s-=veh.lane.length;const choices=veh.kit.bus?busContinuations(veh.lane):veh.lane.next;const next=choices.length?choices[Math.floor(rand()*choices.length)]:veh.lane.back??pickLane();veh.lane=next;veh.max=veh.kit.bus?6:(next.speed+rand()*3)*(veh.kind==='scooter'?1.1:1);}
    const p=lanePose(veh.lane,veh.s),rx=Math.cos(p.heading),rz=-Math.sin(p.heading);
-   const side=veh.side+(veh.pull??0)*2.2;veh.x=p.x+rx*side;veh.z=p.z+rz*side;veh.heading+=Math.atan2(Math.sin(p.heading-veh.heading),Math.cos(p.heading-veh.heading))*Math.min(1,dt*8);
+   const side=veh.side+(veh.pull??0)*2.2;veh.x=p.x+rx*side;veh.z=p.z+rz*side;if(curb)veh.x=curb.constrainTraffic(veh.x,veh.z,p.heading);veh.heading+=Math.atan2(Math.sin(p.heading-veh.heading),Math.cos(p.heading-veh.heading))*Math.min(1,dt*8);
    vehicleGrid.update(veh);
    tmp.position.set(veh.x,ground.at(veh.x,veh.z),veh.z);tmp.rotation.set(0,veh.heading+(veh.kit.slop||veh.kit.bus?Math.PI:0),0);tmp.updateMatrix();for(const m of Object.values(veh.meshes))m.setMatrixAt(veh.i,tmp.matrix);
    if(veh.kit.slop||veh.kit.scooter||veh.kit.bus){const attrs=veh.meshes.body.geometry.attributes;veh.wheelRoll=((veh.wheelRoll??0)+(veh.kit.scooter?-1:1)*veh.v*dt/(veh.kit.slop?.wheelRadius??veh.kit.wheelRadius??.26))%(Math.PI*2);attrs.wheelRoll.setX(veh.i,veh.wheelRoll);attrs.wheelRoll.needsUpdate=true;const a=attrs.carState;if(a.getX(veh.i)!==veh.brake){a.setX(veh.i,veh.brake);a.needsUpdate=true;}}
@@ -223,7 +223,7 @@ export function createStreetLife(scene,{features,buildings,ground,colliders,fixt
    q.rig.update(dt,x,z,Math.atan2(dx,dz),groundAt);crowd.add(q.rig,eye?Math.hypot(x-eye.x,z-eye.z):0);});
    crowd.end();}
  };
- life.circles=()=>life.groups.traffic.visible?vehicles.filter(v=>v.active).flatMap(v=>v.kit.bus?busFootprint(v):[[v.x,v.z,v.kit.radius,(v.pull??0)>.6]]):[];// 第 4 欄：已靠邊讓道
+ life.circles=()=>life.groups.traffic.visible?(curb?.circles()??[]).concat(vehicles.filter(v=>v.active).flatMap(v=>v.kit.bus?busFootprint(v):[[v.x,v.z,v.kit.radius,(v.pull??0)>.6]])):[];// 第 4 欄：已靠邊讓道
  // 畫質密度：只繪製與模擬前 ratio 比例的車輛與行人。
  life.pedActive=pedCount;life.peds=peds;
  life.setDensity=ratio=>{for(const v of vehicles){const keep=Math.ceil(v.n*ratio);v.active=v.i<keep;for(const m of Object.values(v.meshes))m.count=keep;}life.pedActive=Math.ceil(pedCount*ratio);};

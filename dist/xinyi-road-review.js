@@ -25,6 +25,10 @@ export function roadReviewSites(features,ground){
 
 // Four camera poses around the existing road center. Side views keep the eye above the road,
 // rather than placing it 20m sideways inside an adjacent building. No actor is relocated.
-export function streetReviewPoses(site,ground){const {x,z}=site;const pose=(ex,ez,tx,tz)=>({eye:[ex,ground.at(ex,ez)+17,ez],target:[tx,ground.at(tx,tz)+.3,tz]});return {north:pose(x,z+20,x,z-10),south:pose(x,z-20,x,z+10),east:pose(x,z,x+20,z),west:pose(x,z,x-20,z)};}
+export function streetReviewPoses(site,ground){const {x,z}=site;const pose=(ex,ez,tx,tz)=>({eye:[ex,ground.at(ex,ez)+17,ez],target:[tx,ground.at(tx,tz)+.3,tz]});if(site.name==='松仁路'){
+ const cx=x+4.5;
+ return {north:pose(cx,z+38,cx,z+3),south:pose(cx,z-24,cx,z+9),east:pose(cx,z,cx+10.6,z),west:pose(cx,z,cx-10.6,z)};
+}
+return {north:pose(x,z+20,x,z-10),south:pose(x,z-20,x,z+10),east:pose(x,z,x+20,z),west:pose(x,z,x-20,z)};}
 
 export const songzhiReviewPoses=streetReviewPoses;
